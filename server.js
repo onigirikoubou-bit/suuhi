@@ -30,7 +30,7 @@ app.get("/health", (req, res) => {
 // AI鑑定エンドポイント
 app.post("/api/reading", async (req, res) => {
   try {
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = process.env.GEMINI_API_KEY_2;
     if (!apiKey) {
       return res.status(500).json({ error: "GEMINI_API_KEY is not set" });
     }
@@ -41,7 +41,7 @@ app.post("/api/reading", async (req, res) => {
         ? prompt.trim()
         : buildFallbackPrompt({ promptTone, numerology });
 
-    const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+    const model = process.env.GEMINI_MODEL || "gemini-3.5-flash";
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
     const response = await fetch(endpoint, {
