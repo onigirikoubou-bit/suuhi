@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1e293b" />
+  <title>数秘術PWA</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1120;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #a78bfa;
+      --border: #334155;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --self-bg: #13293d;
+      --self-border: #38bdf8;
+      --partner-bg: #2d1b3d;
+      --partner-border: #c084fc;
+      --sub-bg: #362814;
+      --sub-border: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Hiragino Kaku Gothic ProN", sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.55;
+    }
+    header {
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(15, 23, 42, 0.94); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border); padding: 12px 16px;
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+    }
+    h1 { font-size: 1.05rem; margin: 0; }
+    .badge {
+      font-size: 0.75rem; padding: 2px 8px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.4);
+    }
+    main { max-width: 1040px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
+    section { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    h2 { font-size: 1rem; margin: 0 0 12px; color: var(--accent); }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea, button {
+      width: 100%; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--text); padding: 9px 10px; font-size: 0.92rem;
+    }
+    textarea { min-height: 74px; resize: vertical; }
+    button { cursor: pointer; font-weight: 600; }
+    .btn-primary { background: var(--accent); color: #0f172a; border: none; }
+    .btn-secondary { background: #334155; }
+    .btn-small { width: auto; padding: 5px 10px; font-size: 0.8rem; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .tabs button { width: auto; padding: 7px 12px; }
+    .tabs button.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    .ymd-row { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .ymd-row input { text-align: center; padding: 7px 6px; font-size: 0.9rem; }
+    .ymd-year { width: 74px; }
+    .ymd-md { width: 52px; }
+    .ymd-sep { color: var(--muted); font-weight: 700; }
+    .card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .card-a { background: var(--self-bg); border-color: var(--self-border); }
+    .card-b { background: var(--partner-bg); border-color: var(--partner-border); }
+    .card-sub { background: var(--sub-bg); border-color: var(--sub-border); }
+    .compare-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    @media (max-width: 600px) { .compare-row { grid-template-columns: 1fr; } }
+    .compare-title { font-size: 0.86rem; font-weight: 700; color: var(--accent); margin: 14px 0 6px; }
+    .num { font-size: 1.45rem; font-weight: 700; color: #fff; }
+    .meaning-lines { white-space: pre-line; font-size: 0.82rem; color: #cbd5e1; margin-top: 6px; }
+    .meta { font-size: 0.78rem; color: var(--muted); }
+    details { margin-top: 6px; }
+    summary { cursor: pointer; font-size: 0.8rem; color: var(--accent); }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .chip {
+      width: auto; padding: 5px 10px; font-size: 0.82rem; border-radius: 999px;
+      background: var(--panel-2); border: 1px solid var(--border);
+    }
+    .chip.selected { background: rgba(167, 139, 250, 0.25); border-color: var(--accent-2); color: #fff; }
+    .history-item {
+      border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+      background: var(--panel-2); margin-bottom: 8px;
+    }
+    .row-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .warn { color: var(--warn); font-size: 0.84rem; }
+    .ok { color: var(--ok); font-size: 0.84rem; }
+    .check-inline { display: inline-flex; align-items: center; gap: 6px; width: auto; margin: 0; cursor: pointer; color: var(--text); }
+    .check-inline input { width: auto; }
+    pre {
+      white-space: pre-wrap; word-break: break-word; background: var(--panel-2);
+      border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-size: 0.84rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>数秘術PWA <span class="badge" id="netStatus">判定中</span></h1>
+      <div class="meta">個人鑑定・相性診断・名称鑑定・直近20件</div>
+    </div>
+    <div style="display:flex; gap:6px; width:auto;">
+      <button class="btn-secondary btn-small" id="btnExportJson">JSON出力</button>
+      <button class="btn-secondary btn-small" id="btnExportCsv">CSV出力</button>
+      <label class="btn-secondary btn-small" style="margin:0; cursor:pointer;">
+        JSON読込 <input type="file" id="fileImportJson" accept=".json" hidden />
+      </label>
+    </div>
+  </header>
+
+  <main>
+    <section>
+      <h2>① 鑑定対象</h2>
+      <div class="tabs" id="targetTabs">
+        <button type="button" data-target="person_single" class="active">個人鑑定</button>
+        <button type="button" data-target="person_compat">相性診断</button>
+        <button type="button" data-target="non_person">名称鑑定</button>
+      </div>
+
+      <h2>② 鑑定パターン（自動判別）</h2>
+      <div class="meta" style="margin-bottom:8px;">
+        自動判別結果：<strong id="autoPatternLabel">誕生日のみ</strong>
+      </div>
+      <div id="nonPersonOptions" style="display:none; gap:14px; flex-wrap:wrap; margin-bottom:12px;">
+        <label class="check-inline"><input type="checkbox" id="optFounded" /> 設立日追加</label>
+        <label class="check-inline"><input type="checkbox" id="optCompare" /> 新旧比較</label>
+      </div>
+
+      <div class="grid-2" style="margin-top:8px;">
+        <div id="dateBox">
+          <label id="dateALabel">年/月/日</label>
+          <div class="ymd-row">
+            <input type="text" id="yearA" class="ymd-year" inputmode="numeric" maxlength="4" placeholder="1985" />
+            <span class="ymd-sep">/</span>
+            <input type="text" id="monthA" class="ymd-md" inputmode="numeric" maxlength="2" placeholder="8" />
+            <span class="ymd-sep">/</span>
+            <input type="text" id="dayA" class="ymd-md" inputmode="numeric" maxlength="2" placeholder="31" />
+          </div>
+        </div>
+        <div id="kindBox" style="display:none;">
+          <label for="nonPersonKind">名称の種別</label>
+          <select id="nonPersonKind">
+            <option value="屋号・店舗名">屋号・店舗名</option>
+            <option value="社名・法人名">社名・法人名</option>
+            <option value="ブランド・商品名">ブランド・商品名</option>
+            <option value="ペンネーム・芸名・配信名">ペンネーム・芸名・配信名</option>
+            <option value="イベント・企画名">イベント・企画名</option>
+            <option value="ペットの名前">ペットの名前</option>
+          </select>
+        </div>
+        <div>
+          <label for="sessionLabel">メモ・対象ラベル（履歴の見出しに使用）</label>
+          <input type="text" id="sessionLabel" placeholder="例：自分、Aさん×Bさん、〇〇屋号 新旧比較" />
+        </div>
+      </div>
+
+      <!-- 対象A・比較B -->
+      <div id="nameABox" style="margin-top:14px;">
+        <div class="grid-2">
+          <div class="card card-a">
+            <label id="nameAHeader">名前（青系）</label>
+            <input type="text" id="nameAKana" placeholder="例：さとう たろう / サトウ" style="margin-bottom:6px;" />
+            <input type="text" id="nameARoman" placeholder="ローマ字（自動変換・手動修正可）" />
+          </div>
+          <div class="card card-sub" id="nameBCard" style="display:none;">
+            <label id="nameBHeader">旧名・候補名（琥珀系）</label>
+            <input type="text" id="nameBKana" placeholder="例：たなか / 旧屋号" style="margin-bottom:6px;" />
+            <input type="text" id="nameBRoman" placeholder="ローマ字（自動変換・手動修正可）" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 相性診断：相手側 -->
+      <div id="partnerBox" style="margin-top:14px; display:none;">
+        <div class="card card-b">
+          <div id="partnerDateBox" style="margin-bottom:8px;">
+            <label>相手の年/月/日</label>
+            <div class="ymd-row">
+              <input type="text" id="yearP" class="ymd-year" inputmode="numeric" maxlength="4" placeholder="年" />
+              <span class="ymd-sep">/</span>
+              <input type="text" id="monthP" class="ymd-md" inputmode="numeric" maxlength="2" placeholder="月" />
+              <span class="ymd-sep">/</span>
+              <input type="text" id="dayP" class="ymd-md" inputmode="numeric" maxlength="2" placeholder="日" />
+            </div>
+          </div>
+          <div class="grid-2" id="partnerNameBox">
+            <input type="text" id="partnerKana" placeholder="相手のひらがな／カタカナ（任意）" />
+            <input type="text" id="partnerRoman" placeholder="相手のローマ字（自動変換・手動修正可）" />
+          </div>
+        </div>
+      </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>③ カテゴリー（占いたいテーマ）</h2>
+      <div class="chips" id="categoryChips"></div>
+      <label for="customQuestion">自由入力欄</label>
+      <textarea id="customQuestion" placeholder="具体的な質問や比較したいポイントを入力"></textarea>
+      <div class="row-actions" style="margin-top:10px;">
+        <button type="button" class="btn-primary" id="btnCalc" style="max-width:260px;">算出して履歴に保存</button>
+      </div>
+      <div id="msgArea" style="margin-top:6px;"></div>
+    </section>
+
+    <section id="resultSection" style="display:none;">
+      <h2>④ 算出結果・比較・意味（スマホ5行目安）</h2>
+      <div id="resultBody"></div>
+      <div id="flagsBox" style="margin-top:10px;"></div>
+
+      <h2 style="margin-top:18px;">⑤ AI鑑定用プロンプト</h2>
+      <div class="row-actions">
+<div class="row-actions" style="align-items:center; flex-wrap:wrap;">
+        <label for="promptTone" class="meta" style="margin:0;">接し方</label>
+        <select id="promptTone" style="width:auto; min-width:150px;">
+          <option value="normal" selected>普通</option>
+          <option value="caring">寄り添うように</option>
+          <option value="harsh">辛口</option>
+          <option value="venom">毒舌</option>
+        </select>
+        <button type="button" class="btn-secondary btn-small" id="btnCopyPrompt">プロンプトをコピー</button>
+        <button type="button" class="btn-small" id="btnAskAI">AI鑑定依頼</button>
+      </div>
+      <div id="aiStatus" class="meta" style="margin-top:6px;"></div>
+      <div id="aiReplyOut" class="card" style="margin-top:8px; white-space:pre-wrap; display:none;"></div>
+      </div>
+      <pre id="promptOutput"></pre>
+    </section>
+
+    <section>
+      <h2>⑥ 履歴（ピン留め優先・直近20件）</h2>
+      <div id="historyList"></div>
+    </section>
+  </main>
+
+  <script src="meanings.js" onerror="void(0)"></script>
+  <script>
+    const STORAGE_KEY = "numerology_pwa_history_v6";
+    const MAX_HISTORY = 20;
+
+const API_BASE_URL = "https://あなたの-render-service.onrender.com"; // 末尾のスラッシュは付けない
+
+    const FALLBACK_MEANINGS = {
+      1: { text: "自分の旗を立てて最初の一歩を切る数字です。\n決断力と推進力があり、前例のない道を切り開きます。\n依存や指示待ちになると気力が落ちやすい傾向があります。\nまずは小さな自己決定を積み重ねると軸が安定します。\nリーダー役や新規立ち上げで真価を発揮します。" },
+      2: { text: "相手の温度や空気を察し、関係を整える数字です。\n傾聴力と仲介力に優れ、対立を和らげる潤滑油になります。\n本音を飲み込みすぎると疲労や不満が溜まりがちです。\n境界線を引きつつ「橋渡し役」を選ぶと楽になります。\n補佐・カウンセリング・チーム調整に向きます。" },
+      3: { text: "言葉・感性・ユーモアで場を明るくする数字です。\n発想の軽やかさと発信力が周囲を惹きつけます。\n飽きっぽさや散漫さが出ると形にする前に流れます。\n完成度より「まず出す・楽しむ」を優先すると伸びます。\n企画・広報・クリエイティブ領域で輝きます。" },
+      4: { text: "仕組みやルールを整え、着実に積み上げる数字です。\n誠実さと実務能力で、長期的な信頼を獲得します。\n変化を拒みすぎると硬直や停滞を招くことがあります。\n手順書・習慣・基盤づくりに強い戦力になります。\n管理・設計・専門職・インフラ系と好相性です。" },
+      5: { text: "体験と移動を通して視野を広げる数字です。\n順応力が高く、未知の環境でも素早く立ち回れます。\n落ち着かなさや衝動買い・方針転換の多さに注意です。\n余白と選択肢を残す設計にすると力が発揮されます。\n営業・旅・編集・多拠点ワークに向きます。" },
+      6: { text: "愛情・責任・美意識で場を守り育てる数字です。\n面倒見の良さと安心感があり、信頼を集めます。\n過干渉や背負い込みで燃え尽きやすい面があります。\n「相手を信じて任せる」練習が鍵になります。\n教育・医療福祉・デザイン・家庭基盤で活きます。" },
+      7: { text: "観察と分析で物事の核心を掘り下げる数字です。\n独自の基準と集中力を持ち、浅い妥協を嫌います。\n孤立しすぎたり批判的になったりすると停滞します。\n一人の時間を確保したうえで言語化すると強みになります。\n研究・解析・執筆・専門鑑定に向きます。" },
+      8: { text: "交渉力・決断力・現実化のエネルギーを持つ数字です。\n規模の大きな成果や対価を動かす力があります。\n支配欲や損得勘定が前に出ると摩擦が起きます。\n権限と責任を引き受け、循環させる意識が重要です。\n経営・マネジメント・金融・大型案件に向きます。" },
+      9: { text: "広い視野で全体をまとめ、次へ渡す数字です。\n共感力と俯瞰力があり、まとめ役として頼られます。\n抱え込みや諦め癖が出るとエネルギーが抜けます。\n手放しと区切りをつけることで新しい流れが入ります。\n顧問・編集・社会貢献・育成に向きます。" },
+      11: { text: "鋭い感性とインスピレーションで時代を照らす数字です。\n理屈を超えた気づきを周囲へ伝播させる力があります。\n神経の過敏さや気分の波で消耗しやすい傾向があります。\n日常は2の調整力に落としながら無理なく使います。\n表現・企画立案で際立ちます。" },
+      22: { text: "理想を社会的な仕組みや形に落とし込む数字です。\n11の直感と4の実務力を併せ持つ大型設計の器です。\nプレッシャーを一人で抱え込むと動けなくなります。\n段階的なマイルストーンに分解すると実現しやすくなります。\n事業構築・制度設計・組織変革に向きます。" },
+      33: { text: "深い慈愛と表現力で人々を癒やす数字です。\n6のケアと3の創造性が重なり、独特の存在感を放ちます。\n自己犠牲に陥りやすいため、休息の確保が必須です。\n「自分が満たされた分だけ分ける」基準が大切です。\n指導・創作・コミュニティ牽引に向きます。" }
+    };
+    const MEANINGS = Object.assign({}, FALLBACK_MEANINGS, window.NUMEROLOGY_MEANINGS || {});
+
+    const CATEGORIES_MAP = {
+      person_single: ["その人の本質", "将来性", "今年の運勢", "挑戦の時期", "下降傾向の時期", "子育て", "他人との関係性"],
+      person_compat: ["相性診断"],
+      non_person: ["進むべき方向性", "将来性", "挑戦の時期", "下降傾向の時期"],
+      non_person_compare: ["将来性", "好感度", "変更の適期"]
+    };
+
+    const PYTHAGORAS = {
+      A:1,B:2,C:3,D:4,E:5,F:6,G:7,H:8,I:9,
+      J:1,K:2,L:3,M:4,N:5,O:6,P:7,Q:8,R:9,
+      S:1,T:2,U:3,V:4,W:5,X:6,Y:7,Z:8
+    };
+    const VOWELS = new Set(["A","E","I","O","U"]);
+
+    const KANA_MAP = {
+      "きゃ":"kya","きゅ":"kyu","きょ":"kyo","しゃ":"sha","しゅ":"shu","しょ":"sho",
+      "ちゃ":"cha","ちゅ":"chu","ちょ":"cho","にゃ":"nya","にゅ":"nyu","にょ":"nyo",
+      "ひゃ":"hya","ひゅ":"hyu","ひょ":"hyo","みゃ":"mya","みゅ":"myu","みょ":"myo",
+      "りゃ":"rya","りゅ":"ryu","りょ":"ryo","ぎゃ":"gya","ぎゅ":"gyu","ぎょ":"gyo",
+      "じゃ":"ja","じゅ":"ju","じょ":"jo","びゃ":"bya","びゅ":"byu","びょ":"byo",
+      "ぴゃ":"pya","ぴゅ":"pyu","ぴょ":"pyo",
+      "あ":"a","い":"i","う":"u","え":"e","お":"o",
+      "か":"ka","き":"ki","く":"ku","け":"ke","こ":"ko",
+      "さ":"sa","し":"shi","す":"su","せ":"se","そ":"so",
+      "た":"ta","ち":"chi","つ":"tsu","て":"te","と":"to",
+      "な":"na","に":"ni","ぬ":"nu","ね":"ne","の":"no",
+      "は":"ha","ひ":"hi","ふ":"fu","へ":"he","ほ":"ho",
+      "ま":"ma","み":"mi","む":"mu","め":"me","も":"mo",
+      "や":"ya","ゆ":"yu","よ":"yo",
+      "ら":"ra","り":"ri","る":"ru","れ":"re","ろ":"ro",
+      "わ":"wa","ゐ":"i","ゑ":"e","を":"o","ん":"n",
+      "が":"ga","ぎ":"gi","ぐ":"gu","げ":"ge","ご":"go",
+      "ざ":"za","じ":"ji","ず":"zu","ぜ":"ze","ぞ":"zo",
+      "だ":"da","ぢ":"ji","づ":"zu","で":"de","ど":"do",
+      "ば":"ba","び":"bi","ぶ":"bu","べ":"be","ぼ":"bo",
+      "ぱ":"pa","ぴ":"pi","ぷ":"pu","ぺ":"pe","ぽ":"po",
+      "ゔ":"vu","ー":""
+    };
+
+    function toHalfWidthDigits(str) {
+      return (str || "")
+        .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+        .replace(/\D/g, "");
+    }
+
+    function normalizeKanaInput(str) {
+      const halfToFull = (str || "").normalize("NFKC");
+      return halfToFull
+        .replace(/[\u30a1-\u30f6]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60))
+        .replace(/\u30f4/g, "\u3094");
+    }
+
+    function kanaToRomaji(input) {
+      const s = normalizeKanaInput(input).trim();
+      if (!s) return "";
+      let out = "", i = 0, geminate = false;
+      while (i < s.length) {
+        const ch = s[i];
+        if (/\s/.test(ch)) { out += " "; i++; continue; }
+        if (ch === "っ") { geminate = true; i++; continue; }
+        const pair = s.slice(i, i + 2);
+        let seg = "", step = 1;
+        if (KANA_MAP[pair]) { seg = KANA_MAP[pair]; step = 2; }
+        else if (KANA_MAP[ch] !== undefined) { seg = KANA_MAP[ch]; }
+        else if (/[a-zA-Z]/.test(ch)) { seg = ch.toLowerCase(); }
+        if (geminate && seg) {
+          const first = seg[0];
+          seg = (first === "c" ? "t" : first) + seg;
+          geminate = false;
+        }
+        out += seg;
+        i += step;
+      }
+      return out.replace(/\s+/g, " ").trim().toUpperCase();
+    }
+
+    function inspectYmd(yStr, mStr, dStr) {
+      const yRaw = toHalfWidthDigits(yStr);
+      const mRaw = toHalfWidthDigits(mStr);
+      const dRaw = toHalfWidthDigits(dStr);
+      if (!yRaw && !mRaw && !dRaw) return { status: "empty", ymd: null };
+      if (!yRaw || !mRaw || !dRaw) return { status: "incomplete", ymd: null };
+      const y = Number(yRaw), m = Number(mRaw), d = Number(dRaw);
+      if (!y || m < 1 || m > 12 || d < 1 || d > 31) return { status: "invalid", ymd: null };
+      const check = new Date(y, m - 1, d);
+      if (check.getFullYear() !== y || check.getMonth() !== m - 1 || check.getDate() !== d) {
+        return { status: "invalid", ymd: null };
+      }
+      return { status: "ok", ymd: { y, m, d, formatted: `${y}/${m}/${d}` } };
+    }
+
+    const sumDigits = n => String(n).split("").reduce((a, d) => a + Number(d), 0);
+    function reduceNum(num, keepMaster = true) {
+      let cur = num;
+      const steps = [String(cur)];
+      while (cur > 9) {
+        if (keepMaster && (cur === 11 || cur === 22 || cur === 33)) break;
+        cur = sumDigits(cur);
+        steps.push(String(cur));
+      }
+      return { value: cur, formula: steps.join(" → ") };
+    }
+
+    function calcBirth(ymd) {
+      if (!ymd) return null;
+      const { y, m, d } = ymd;
+      const digits = `${y}${m}${d}`.split("").map(Number);
+      const lpSum = digits.reduce((a, b) => a + b, 0);
+      const bdSum = sumDigits(d);
+      const attSum = sumDigits(m) + sumDigits(d);
+      return {
+        lifePath: { label: "ライフパス（現在）", ...reduceNum(lpSum, true), raw: `${digits.join("+")}=${lpSum}` },
+        birthday: { label: "誕生日数（過去）", ...reduceNum(bdSum, true), raw: `${String(d).split("").join("+")}=${bdSum}` },
+        attitude: { label: "アティチュード（未来）", ...reduceNum(attSum, true), raw: `月(${m})+日(${d})=${attSum}` }
+      };
+    }
+
+    function calcName(romanStr, kanaStr) {
+      const normalizedKana = normalizeKanaInput(kanaStr).trim();
+      const letters = (romanStr || "").toUpperCase().replace(/[^A-Z]/g, "");
+      if (!letters) return null;
+      const counts = {1:0,2:0,3:0,4:0,5:0,6:0,7:0,8:0,9:0};
+      let allSum = 0, soulSum = 0, persSum = 0;
+      const detail = [];
+      for (const ch of letters) {
+        const v = PYTHAGORAS[ch];
+        counts[v]++;
+        allSum += v;
+        if (VOWELS.has(ch)) { soulSum += v; detail.push(`${ch}(母:${v})`); }
+        else { persSum += v; detail.push(`${ch}(子:${v})`); }
+      }
+      const maxCnt = Math.max(...Object.values(counts));
+      return {
+        kana: normalizedKana,
+        roman: letters,
+        destiny: { label: "ディスティニー", ...reduceNum(allSum, true), raw: `合計${allSum}` },
+        soul: { label: "ソウル（母音）", ...reduceNum(soulSum, true), raw: `母音合計${soulSum}` },
+        personality: { label: "パーソナリティ（子音）", ...reduceNum(persSum, true), raw: `子音合計${persSum}` },
+        intensity: maxCnt > 0 ? Object.keys(counts).filter(k => counts[k] === maxCnt).map(Number) : [],
+        lifeLesson: Object.keys(counts).filter(k => counts[k] === 0).map(Number),
+        detail: detail.join(" ")
+      };
+    }
+
+    let currentTarget = "person_single";
+    let currentPattern = "birth";
+    let selectedCategories = new Set(["その人の本質"]);
+
+    function detectPattern() {
+      const infoA = inspectYmd(
+        document.getElementById("yearA").value,
+        document.getElementById("monthA").value,
+        document.getElementById("dayA").value
+      );
+      const hasDateA = infoA.status !== "empty";
+      const hasNameA = Boolean(document.getElementById("nameARoman").value.trim() || document.getElementById("nameAKana").value.trim());
+      const hasNameB = Boolean(document.getElementById("nameBRoman").value.trim() || document.getElementById("nameBKana").value.trim());
+
+document.getElementById("partnerKana").addEventListener("input", e => {
+      document.getElementById("partnerRoman").value = kanaToRomaji(e.target.value);
+      syncUI();
+    });
+
+      if (currentTarget === "non_person") {
+        const optFounded = document.getElementById("optFounded").checked;
+        const optCompare = document.getElementById("optCompare").checked;
+        if (optCompare || hasNameB) return "name_compare";
+        if (optFounded || hasDateA) return "name_founded";
+        return "name_only";
+      }
+
+      if (currentTarget === "person_compat") {
+        return hasNameA ? "both" : "birth";
+      }
+
+      if (hasDateA && hasNameA) return "both";
+      if (!hasDateA && (hasNameA || hasNameB)) return "name";
+      return "birth";
+    }
+
+    function syncUI() {
+      currentPattern = detectPattern();
+      const labelMap = {
+        birth: "誕生日のみ",
+        both: "誕生日＋名前",
+        name: "名前のみ",
+        name_only: "名前のみ",
+        name_founded: "名前＋設立日",
+        name_compare: "新旧比較"
+      };
+      document.getElementById("autoPatternLabel").textContent = labelMap[currentPattern] || currentPattern;
+
+      const isCompat = currentTarget === "person_compat";
+      const isNonPerson = currentTarget === "non_person";
+
+      document.getElementById("nonPersonOptions").style.display = isNonPerson ? "flex" : "none";
+      document.getElementById("kindBox").style.display = isNonPerson ? "block" : "none";
+      document.getElementById("partnerBox").style.display = isCompat ? "block" : "none";
+
+      const showDateA = isNonPerson
+        ? (currentPattern === "name_founded" || document.getElementById("optFounded").checked)
+        : true;
+      document.getElementById("dateBox").style.display = showDateA ? "block" : "none";
+      document.getElementById("dateALabel").textContent = isNonPerson
+        ? "設立・創業日（年/月/日）"
+        : (isCompat ? "自分の年/月/日" : "年/月/日");
+
+      const showNameB = isNonPerson
+        ? (currentPattern === "name_compare" || document.getElementById("optCompare").checked)
+        : false;
+      document.getElementById("nameABox").style.display = "block";
+      document.getElementById("nameBCard").style.display = showNameB ? "block" : "none";
+      document.getElementById("nameAHeader").textContent = isNonPerson ? "現在の名前（青系）" : "名前（青系）";
+      document.getElementById("nameBHeader").textContent = isNonPerson ? "旧名・候補名（琥珀系）" : "比較対象（琥珀系）";
+
+      const catKey = (isNonPerson && currentPattern === "name_compare") ? "non_person_compare" : currentTarget;
+      const cats = CATEGORIES_MAP[catKey] || [];
+      const chips = document.getElementById("categoryChips");
+      selectedCategories = new Set(Array.from(selectedCategories).filter(c => cats.includes(c)));
+      if (selectedCategories.size === 0 && cats.length) selectedCategories.add(cats[0]);
+      chips.innerHTML = cats.map(c =>
+        `<button type="button" class="chip ${selectedCategories.has(c) ? "selected" : ""}" data-cat="${c}">${c}</button>`
+      ).join("");
+      chips.querySelectorAll(".chip").forEach(chip => {
+        chip.addEventListener("click", () => {
+          const c = chip.dataset.cat;
+          if (selectedCategories.has(c)) selectedCategories.delete(c);
+          else selectedCategories.add(c);
+          chip.classList.toggle("selected", selectedCategories.has(c));
+        });
+      });
+    }
+
+    document.querySelectorAll("#targetTabs button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        currentTarget = btn.dataset.target;
+        document.querySelectorAll("#targetTabs button").forEach(b => b.classList.toggle("active", b.dataset.target === currentTarget));
+        syncUI();
+      });
+    });
+
+    ["optFounded", "optCompare", "yearA", "monthA", "dayA", "yearP", "monthP", "dayP", "nameARoman", "nameBRoman"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener(el.type === "checkbox" ? "change" : "input", syncUI);
+    });
+
+    document.getElementById("nameAKana").addEventListener("input", e => {
+      document.getElementById("nameARoman").value = kanaToRomaji(e.target.value);
+      syncUI();
+    });
+    document.getElementById("nameBKana").addEventListener("input", e => {
+      document.getElementById("nameBRoman").value = kanaToRomaji(e.target.value);
+      syncUI();
+    });
+
+    (function setupYmdAutoAdvance() {
+      const groups = [["yearA", "monthA", "dayA"], ["yearP", "monthP", "dayP"]];
+      groups.forEach(([yId, mId, dId]) => {
+        const yEl = document.getElementById(yId);
+        const mEl = document.getElementById(mId);
+        const dEl = document.getElementById(dId);
+        if (!yEl || !mEl || !dEl) return;
+        let monthTimer = null;
+
+        const normalizeField = (el, maxLen) => {
+          const prevStart = el.selectionStart;
+          const normalized = toHalfWidthDigits(el.value).slice(0, maxLen);
+          if (el.value !== normalized) {
+            el.value = normalized;
+            if (typeof prevStart === "number") {
+              const pos = Math.min(prevStart, normalized.length);
+              el.setSelectionRange?.(pos, pos);
+            }
+          }
+          return normalized;
+        };
+
+        yEl.addEventListener("input", () => {
+          if (normalizeField(yEl, 4).length >= 4) { mEl.focus(); mEl.select?.(); }
+        });
+
+        mEl.addEventListener("input", () => {
+          clearTimeout(monthTimer);
+          const digits = normalizeField(mEl, 2);
+          if (!digits) return;
+          if (digits.length >= 2) { dEl.focus(); dEl.select?.(); return; }
+          if (digits === "0") return;
+          if (["1", "2", "3"].includes(digits)) {
+            monthTimer = setTimeout(() => {
+              if (document.activeElement === mEl && mEl.value === digits) { dEl.focus(); dEl.select?.(); }
+            }, 800);
+            return;
+          }
+          dEl.focus(); dEl.select?.();
+        });
+
+        dEl.addEventListener("input", () => normalizeField(dEl, 2));
+        [[mEl, yEl], [dEl, mEl]].forEach(([cur, prev]) => {
+          cur.addEventListener("keydown", e => {
+            if (e.key === "Backspace" && cur.value === "") prev.focus();
+          });
+        });
+      });
+    })();
+
+    function showWarn(text) {
+      document.getElementById("msgArea").innerHTML = `<span class="warn">⚠️ ${text}</span>`;
+    }
+    function meaningText(num) {
+      return MEANINGS[num]?.text || "意味データ未登録";
+    }
+    function meaningSummary(num) {
+      const full = meaningText(num);
+      return full.split("\n")[0] || "意味データ未登録";
+    }
+
+    function renderNumCard(title, val, detail, extraClass = "") {
+      return `
+        <div class="card ${extraClass}">
+          <div class="meta">${title}</div>
+          <div class="num">${val}</div>
+          <div class="meta" style="margin-top:4px;">${meaningSummary(val)}</div>
+          <details><summary>内訳</summary><div class="meta">${detail}</div></details>
+        </div>
+      `;
+    }
+    function compatSummary(a, b) {
+      if (a === b) return "一致（共鳴・同調）";
+      const diff = Math.abs(a - b);
+      if (diff === 1 || diff === 8) return "近接（補完・刺激）";
+      return "落差あり（翻訳・分担）";
+    }
+
+    function renderResult(rec) {
+// 履歴から表示したときなどに、保存済みの接し方を復元（未保存の過去データは "normal"）
+      const toneSelect = document.getElementById("promptTone");
+      if (toneSelect) {
+        const savedTone = rec.promptTone || "normal";
+        const hasOption = [...toneSelect.options].some(opt => opt.value === savedTone);
+        toneSelect.value = hasOption ? savedTone : "normal";
+      }
+      const sec = document.getElementById("resultSection");
+      const body = document.getElementById("resultBody");
+      const flags = document.getElementById("flagsBox");
+      const promptOut = document.getElementById("promptOutput");
+      sec.style.display = "block";
+
+      let html = "";
+      const notes = [];
+
+      if (rec.target === "person_compat") {
+        if (rec.birthA && rec.partner?.birth) {
+          html += `<div class="compare-title">生年月日相性（左：自分 / 右：相手）</div>`;
+          for (const [k, label] of [["lifePath","ライフパス（現在）"],["birthday","誕生日数（過去）"],["attitude","アティチュード（未来）"]]) {
+            const s = rec.birthA[k], p = rec.partner.birth[k];
+            notes.push(`${label}：${s.value} vs ${p.value}（${compatSummary(s.value, p.value)}）`);
+            html += `<div class="compare-row">
+              ${renderNumCard(`自分・${label}`, s.value, `${s.raw} / ${s.formula}`, "card-a")}
+              ${renderNumCard(`相手・${label}`, p.value, `${p.raw} / ${p.formula}`, "card-b")}
+            </div>`;
+          }
+        }
+        // 自分の名前が入力されている場合のみ氏名数秘を表示
+        if (rec.nameA) {
+          html += `<div class="compare-title">自分の氏名数秘（${rec.nameA.kana || rec.nameA.roman}）</div><div class="grid-3">`;
+          for (const k of ["destiny", "soul", "personality"]) {
+            const it = rec.nameA[k];
+            html += renderNumCard(it.label, it.value, `${it.raw} / ${it.formula}`, "card-a");
+          }
+          html += `</div>`;
+        }
+      } else {
+        if (rec.birthA) {
+          html += `<div class="compare-title">${rec.target === "non_person" ? "設立・創業日系" : "生年月日系"}</div><div class="grid-3">`;
+          for (const k of ["lifePath", "birthday", "attitude"]) {
+            const it = rec.birthA[k];
+            html += renderNumCard(it.label, it.value, `${it.raw} / ${it.formula}`);
+          }
+          html += `</div>`;
+        }
+        if (rec.nameA && rec.nameB) {
+          html += `<div class="compare-title">新旧比較（左：現在の名前 / 右：旧名・候補名）</div>`;
+          for (const [k, label] of [["destiny","ディスティニー"],["soul","ソウル（母音）"],["personality","パーソナリティ（子音）"]]) {
+            const a = rec.nameA[k], b = rec.nameB[k];
+            html += `<div class="compare-row">
+              ${renderNumCard(`現在・${label}`, a.value, `${a.raw} / ${a.formula}`, "card-a")}
+              ${renderNumCard(`候補・${label}`, b.value, `${b.raw} / ${b.formula}`, "card-b")}
+            </div>`;
+          }
+        } else if (rec.nameA) {
+          html += `<div class="compare-title">名前（${rec.nameA.kana || rec.nameA.roman}）</div><div class="grid-3">`;
+          for (const k of ["destiny", "soul", "personality"]) {
+            const it = rec.nameA[k];
+            html += renderNumCard(it.label, it.value, `${it.raw} / ${it.formula}`, "card-a");
+          }
+          html += `</div>`;
+        }
+        if (rec.maturity) {
+          html += `<div class="compare-title">統合</div><div class="grid-3">`;
+          html += renderNumCard("マチュリティ（統合）", rec.maturity.value, rec.maturity.formula);
+          html += `</div>`;
+        }
+      }
+
+// 意味の重複排除（同じ数字は1つにまとめ、該当ラベルを併記）
+      const meaningGroups = new Map();
+      const registerMeaning = (num, tag) => {
+        if (num === undefined || num === null) return;
+        const key = String(num);
+        if (!meaningGroups.has(key)) meaningGroups.set(key, { num, tags: [] });
+        meaningGroups.get(key).tags.push(tag);
+      };
+
+      if (rec.target === "person_compat") {
+        if (rec.birthA && rec.partner?.birth) {
+          for (const [k, label] of [["lifePath","ライフパス"],["birthday","誕生日数"],["attitude","アティチュード"]]) {
+            registerMeaning(rec.birthA[k].value, `自分・${label}`);
+            registerMeaning(rec.partner.birth[k].value, `相手・${label}`);
+          }
+        }
+        if (rec.nameA) {
+          for (const [k, label] of [["destiny","ディスティニー"],["soul","ソウル"],["personality","パーソナリティ"]]) {
+            registerMeaning(rec.nameA[k].value, `自分・${label}`);
+          }
+        }
+        if (rec.partner?.name) {
+          for (const [k, label] of [["destiny","ディスティニー"],["soul","ソウル"],["personality","パーソナリティ"]]) {
+            registerMeaning(rec.partner.name[k].value, `相手・${label}`);
+          }
+        }
+      } else {
+        if (rec.birthA) {
+          for (const [k, label] of [["lifePath","ライフパス"],["birthday","誕生日数"],["attitude","アティチュード"]]) {
+            registerMeaning(rec.birthA[k].value, label);
+          }
+        }
+        if (rec.nameA && rec.nameB) {
+          for (const [k, label] of [["destiny","ディスティニー"],["soul","ソウル"],["personality","パーソナリティ"]]) {
+            registerMeaning(rec.nameA[k].value, `現在・${label}`);
+            registerMeaning(rec.nameB[k].value, `候補・${label}`);
+          }
+        } else if (rec.nameA) {
+          for (const [k, label] of [["destiny","ディスティニー"],["soul","ソウル"],["personality","パーソナリティ"]]) {
+            registerMeaning(rec.nameA[k].value, label);
+          }
+        }
+        if (rec.maturity) registerMeaning(rec.maturity.value, "マチュリティ");
+      }
+
+      if (meaningGroups.size) {
+        html += `<div class="compare-title">数字の意味（重複まとめ）</div><div class="grid-2">`;
+        for (const { num, tags } of meaningGroups.values()) {
+          html += `
+            <div class="card">
+              <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px;">
+                <div class="num">${num}</div>
+                <div class="meta">${tags.join(" / ")}</div>
+              </div>
+              <div class="meaning-lines">${meaningText(num)}</div>
+            </div>
+          `;
+        }
+        html += `</div>`;
+      }
+
+      body.innerHTML = html;
+      flags.innerHTML = notes.length ? `<div class="ok">${notes.join(" / ")}</div>` : "";
+
+const nameALine = rec.nameA
+        ? ` / 名前A: ${rec.nameA.kana || "-"}(${rec.nameA.roman}) DN=${rec.nameA.destiny.value}`
+        : "";
+      const targetNameMap = {
+        person_single: "個人鑑定",
+        person_compat: "相性診断",
+        non_person: "名称鑑定"
+      };
+      const patternNameMap = {
+        birth: "誕生日のみ",
+        both: "誕生日＋名前",
+        name: "名前のみ",
+        name_only: "名前のみ",
+        name_founded: "名前＋設立日",
+        name_compare: "新旧比較"
+      };
+
+const TONE_MAP = {
+        normal: "丁寧かつ客観的で、バランスよく分かりやすく解説してください。",
+        caring: "寄り添うように、不安や疲れを受け止め、肯定を先に伝えたうえで無理のない小さな一歩を提案してください。",
+        harsh: "辛口で、甘やかしや遠回し表現は控え、弱点・盲点・先延ばしの癖を率直かつ現実的に指摘してください。",
+        venom: "毒舌で、皮肉やキレのあるツッコミを交えて容赦なく核心を突いてください（ただし人格攻撃や差別・誹謗中傷は避け、数秘の根拠に基づく指摘に留めてください）。"
+      };
+
+      const toneKey = document.getElementById("promptTone")?.value || "normal";
+      const toneLabelMap = {
+        caring: "寄り添うように",
+        normal: "普通",
+        harsh: "辛口",
+        venom: "毒舌"
+      };
+
+      const lines = [
+        "あなたは数秘術の鑑定士です。以下の算出データをもとに、分かりやすく実践的な鑑定文を作成してください。",
+        "",
+        "【鑑定条件】",
+        `- 対象: ${targetNameMap[rec.target] || rec.target}${rec.nonPersonKind ? `（種別: ${rec.nonPersonKind}）` : ""}`,
+        `- パターン: ${patternNameMap[rec.pattern] || rec.pattern}`,
+        `- メモ: ${rec.label || "なし"}`,
+        `- カテゴリー: ${(rec.categories || []).join("、") || "指定なし"}`,
+        `- 質問・比較ポイント: ${rec.question || "特になし"}`,
+        `- 接し方: ${toneLabelMap[toneKey] || "普通"}`,
+        "",
+        "【算出データ】"
+      ];
+
+      if (rec.dateA) {
+        lines.push(`- ${rec.target === "non_person" ? "設立・創業日" : "生年月日"}: ${rec.dateA}`);
+      }
+      if (rec.birthA) {
+        lines.push(
+          `  LP=${rec.birthA.lifePath.value}（${rec.birthA.lifePath.formula}） / ` +
+          `BD=${rec.birthA.birthday.value}（${rec.birthA.birthday.formula}） / ` +
+          `ATT=${rec.birthA.attitude.value}（${rec.birthA.attitude.formula}）`
+        );
+      }
+      if (rec.nameA) {
+        lines.push(
+          `- 名前A: ${rec.nameA.kana || "-"}(${rec.nameA.roman}) / ` +
+          `DN=${rec.nameA.destiny.value} / SN=${rec.nameA.soul.value} / PN=${rec.nameA.personality.value}`
+        );
+      }
+      if (rec.nameB) {
+        lines.push(
+          `- 比較B（旧名・候補）: ${rec.nameB.kana || "-"}(${rec.nameB.roman}) / ` +
+          `DN=${rec.nameB.destiny.value} / SN=${rec.nameB.soul.value} / PN=${rec.nameB.personality.value}`
+        );
+      }
+      if (rec.partner) {
+        const pLine = [`- 相手: ${rec.partner.date || "日付不明"}`];
+        if (rec.partner.birth) {
+          pLine.push(
+            `LP=${rec.partner.birth.lifePath.value} / BD=${rec.partner.birth.birthday.value} / ATT=${rec.partner.birth.attitude.value}`
+          );
+        }
+        if (rec.partner.name) {
+          pLine.push(
+            `名前=${rec.partner.name.kana || "-"}(${rec.partner.name.roman}) / ` +
+            `DN=${rec.partner.name.destiny.value} / SN=${rec.partner.name.soul.value} / PN=${rec.partner.name.personality.value}`
+          );
+        }
+        lines.push(pLine.join(" / "));
+      }
+      if (rec.maturity) {
+        lines.push(`- マチュリティ（統合）: ${rec.maturity.value}（${rec.maturity.formula}）`);
+      }
+if (notes.length) {
+        lines.push(`- 数値比較メモ: ${notes.join(" / ")}`);
+      }
+
+
+      lines.push(
+        "",
+        "【出力してほしい構成】",
+        "1. 結論・全体像（3行以内で要点）",
+        "2. 選択されたカテゴリーごとの読み解き（強み・注意点・活かし方）"
+      );
+      if (rec.target === "person_compat") {
+        lines.push("3. 二人の関係性を良くするための具体的な接し方・すれ違い対策");
+      } else if (rec.target === "non_person" && rec.nameB) {
+        lines.push("3. 新旧・候補の比較まとめ（向いている用途・切り替え時の注意点）");
+      } else {
+        lines.push("3. 今すぐ試せる小さなアクション（1〜2個）");
+      }
+      lines.push("4. 質問への回答（あれば）");
+      lines.push(
+        "",
+        "※ 専門用語は噛み砕き、断定しすぎず現実的な助言にしてください。",
+        `※ 接し方: ${TONE_MAP[toneKey] || TONE_MAP.normal}`
+      );
+
+      promptOut.textContent = lines.join("\n");
+    }
+
+    function loadHistory() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
+      catch { return []; }
+    }
+    function saveHistory(list) {
+      const pinned = list.filter(x => x.pinned);
+      const unpinned = list.filter(x => !x.pinned);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...pinned, ...unpinned].slice(0, MAX_HISTORY)));
+      renderHistory();
+    }
+
+function updateHistoryRec(id, patch) {
+      const next = loadHistory().map(item =>
+        String(item.id) === String(id) ? { ...item, ...patch } : item
+      );
+      saveHistory(next);
+    }
+
+    function historyTitle(rec) {
+      if (rec.label) return rec.label;
+      if (rec.nameA?.kana) return rec.nameA.kana;
+      if (rec.nameA?.roman) return rec.nameA.roman;
+      if (rec.dateA) return rec.dateA;
+      return rec.target;
+    }
+
+    function renderHistory() {
+      const list = loadHistory();
+      const el = document.getElementById("historyList");
+      if (!list.length) { el.innerHTML = `<div class="meta">履歴はまだありません。</div>`; return; }
+      el.innerHTML = list.map(rec => {
+        const selfKana = rec.nameA?.kana || rec.nameA?.roman || "";
+        const partnerDate = rec.partner?.date || "日付不明";
+
+        const detailLine = rec.target === "person_compat"
+          ? [
+              `自分: ${[rec.dateA, selfKana].filter(Boolean).join(" / ") || "-"}`,
+              `相手: ${partnerDate}`
+            ].join("  |  ")
+          : [
+              rec.dateA ? `日付: ${rec.dateA}` : "",
+              [selfKana, rec.nameB?.kana || rec.nameB?.roman].filter(Boolean).length
+                ? `名前: ${[selfKana, rec.nameB?.kana || rec.nameB?.roman].filter(Boolean).join(" / ")}`
+                : ""
+            ].filter(Boolean).join(" | ");
+
+        return `
+          <div class="history-item">
+            <div><strong>${rec.pinned ? "📌 " : ""}${historyTitle(rec)}</strong> <span class="meta">（${rec.createdAt} / ${rec.pattern}）</span></div>
+            <div class="meta">${detailLine}</div>
+            <div class="meta">カテゴリー: ${(rec.categories || []).join("、") || "-"}</div>
+            <div class="row-actions">
+              <button type="button" class="btn-secondary btn-small" onclick="restoreRec('${rec.id}')">表示</button>
+              <button type="button" class="btn-secondary btn-small" onclick="togglePin('${rec.id}')">${rec.pinned ? "解除" : "ピン留め"}</button>
+              <button type="button" class="btn-secondary btn-small" onclick="deleteRec('${rec.id}')">削除</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.restoreRec = id => { const r = loadHistory().find(x => x.id === id); if (r) renderResult(r); };
+    window.togglePin = id => saveHistory(loadHistory().map(x => x.id === id ? { ...x, pinned: !x.pinned } : x));
+    window.deleteRec = id => saveHistory(loadHistory().filter(x => x.id !== id));
+
+    document.getElementById("btnCalc").addEventListener("click", () => {
+      document.getElementById("msgArea").innerHTML = "";
+      syncUI();
+
+      const infoA = inspectYmd(
+        document.getElementById("yearA").value,
+        document.getElementById("monthA").value,
+        document.getElementById("dayA").value
+      );
+
+      const needDateA = currentTarget === "non_person"
+        ? document.getElementById("optFounded").checked
+        : true;
+
+      if (needDateA) {
+        if (infoA.status === "empty") { showWarn("年/月/日を入力してください（アタリ：1985/8/31）。"); document.getElementById("yearA").focus(); return; }
+        if (infoA.status === "incomplete") { showWarn("年・月・日をすべて入力してください。"); return; }
+        if (infoA.status === "invalid") { showWarn("実在する日付を入力してください。"); return; }
+      } else if (infoA.status === "incomplete" || infoA.status === "invalid") {
+        showWarn("日付が不完全か不正です。空欄にするか正しく入力してください。"); return;
+      }
+
+      const birthA = infoA.ymd ? calcBirth(infoA.ymd) : null;
+      const nameA = calcName(document.getElementById("nameARoman").value, document.getElementById("nameAKana").value);
+      const nameB = calcName(document.getElementById("nameBRoman").value, document.getElementById("nameBKana").value);
+
+      let partner = null;
+      if (currentTarget === "person_compat") {
+        const infoP = inspectYmd(
+          document.getElementById("yearP").value,
+          document.getElementById("monthP").value,
+          document.getElementById("dayP").value
+        );
+        if (infoP.status === "empty") { showWarn("相手の年/月/日を入力してください。"); document.getElementById("yearP").focus(); return; }
+        if (infoP.status === "incomplete") { showWarn("相手の年・月・日をすべて入力してください。"); return; }
+        if (infoP.status === "invalid") { showWarn("相手の年/月/日が正しくありません。"); return; }
+
+        // 自分の名前が空欄でも、自分と相手の生年月日があれば算出・保存可
+        if (!birthA) {
+          showWarn("自分の年/月/日を入力してください（アタリ：1985/8/31）。");
+          document.getElementById("yearA").focus();
+          return;
+        }
+
+        const pName = calcName(
+          document.getElementById("partnerRoman").value,
+          document.getElementById("partnerKana").value
+        );
+        partner = {
+          label: "相手",
+          date: infoP.ymd.formatted,
+          birth: calcBirth(infoP.ymd),
+          name: pName
+        };
+      } else if (currentTarget === "non_person" && !nameA && !nameB) {
+        showWarn("名前（ひらがな／カタカナまたはローマ字）を入力してください。"); return;
+      }
+
+const selectedTone = document.getElementById("promptTone")?.value || "normal";
+
+      const rec = {
+        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+        createdAt: new Date().toLocaleString("ja-JP"),
+        pinned: false,
+        target: currentTarget,
+        pattern: currentPattern,
+        nonPersonKind: currentTarget === "non_person" ? document.getElementById("nonPersonKind").value : "",
+        label: document.getElementById("sessionLabel").value.trim(),
+        dateA: infoA.ymd ? infoA.ymd.formatted : "",
+        birthA, nameA, nameB, partner,
+        maturity: (birthA && nameA && currentTarget !== "person_compat")
+          ? reduceNum(birthA.lifePath.value + nameA.destiny.value, true) : null,
+        categories: Array.from(selectedCategories),
+        question: document.getElementById("customQuestion").value.trim(),
+        promptTone: selectedTone
+      };
+
+      renderResult(rec);
+window.__lastRenderedRec = rec;
+      saveHistory([rec, ...loadHistory()]);
+      document.getElementById("msgArea").innerHTML = `<span class="ok">算出して履歴に保存しました。</span>`;
+    });
+
+    document.getElementById("btnCopyPrompt").addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(document.getElementById("promptOutput").textContent); alert("コピーしました。"); }
+      catch { alert("手動でコピーしてください。"); }
+    });
+
+
+    function renderAiReply(text, answeredAt = "") {
+      const out = document.getElementById("aiReplyOut");
+      if (!out) return;
+      if (!text) {
+        out.style.display = "none";
+        out.textContent = "";
+        return;
+      }
+      out.style.display = "block";
+      out.textContent = answeredAt ? `【回答: ${answeredAt}】\n\n${text}` : text;
+    }
+
+    document.getElementById("btnAskAI")?.addEventListener("click", async () => {
+      const rec = window.__lastRenderedRec;
+      // あなたのHTMLのIDに合わせて promptOutput を優先（なければ promptOut）
+      const promptEl = document.getElementById("promptOutput") || document.getElementById("promptOut");
+      const prompt = promptEl?.textContent?.trim();
+      const statusEl = document.getElementById("aiStatus");
+      const btn = document.getElementById("btnAskAI");
+
+      if (!rec || !prompt) {
+        if (statusEl) statusEl.textContent = "先に算出または履歴の選択を行ってください。";
+        return;
+      }
+
+      const tone = document.getElementById("promptTone")?.value || "normal";
+      btn.disabled = true;
+      if (statusEl) statusEl.textContent = "AI鑑定を依頼中...";
+
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/reading`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            prompt,
+            tone,
+            meta: { id: rec.id, target: rec.target, pattern: rec.pattern }
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const data = await res.json();
+        const replyText = data.reply || data.text || "";
+        const answeredAt = new Date().toLocaleString("ja-JP");
+
+        const patch = { promptTone: tone, aiReply: replyText, aiAnsweredAt: answeredAt };
+        Object.assign(rec, patch);
+        updateHistoryRec(rec.id, patch);
+
+        renderAiReply(replyText, answeredAt);
+        if (statusEl) statusEl.textContent = "AI鑑定を完了し、履歴に保存しました。";
+      } catch (err) {
+        if (statusEl) statusEl.textContent = `AI鑑定に失敗しました（${err.message}）。コピーして外部AIでも使えます。`;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("btnExportJson").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(loadHistory(), null, 2)], { type: "application/json" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "numerology-history.json"; a.click();
+    });
+
+    document.getElementById("btnExportCsv").addEventListener("click", () => {
+      const rows = [["createdAt","target","pattern","label","dateA","nameA_kana","nameB_kana","partnerDate","categories","question"]];
+      for (const r of loadHistory()) {
+        rows.push([
+          r.createdAt, r.target, r.pattern, r.label || "", r.dateA || "",
+          r.nameA?.kana || "", r.nameB?.kana || "", r.partner?.date || "",
+          (r.categories || []).join("/"), (r.question || "").replaceAll('"', '""')
+        ]);
+      }
+      const csv = rows.map(row => row.map(v => `"${v}"`).join(",")).join("\n");
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "numerology-history.csv"; a.click();
+    });
+
+    document.getElementById("fileImportJson").addEventListener("change", async e => {
+      const file = e.target.files?.[0]; if (!file) return;
+      const imported = JSON.parse(await file.text());
+      if (Array.isArray(imported)) saveHistory([...imported, ...loadHistory()]);
+    });
+
+    function updateNet() {
+      document.getElementById("netStatus").textContent = navigator.onLine ? "オンライン" : "オフライン動作中";
+    }
+    window.addEventListener("online", updateNet);
+    window.addEventListener("offline", updateNet);
+    updateNet();
+    syncUI();
+    renderHistory();
+  </script>
+</body>
+</html>
