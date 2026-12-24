@@ -955,6 +955,11 @@ function saveHistoryOnAiComplete(rec, aiReadingText) {
     };
 
     document.getElementById("btnCalc").addEventListener("click", () => {
+      document.getElementById("btnCalc").addEventListener("click", () => {
+  console.log("1: btnCalc start", { currentTarget, currentPattern });
+  // ...既存の処理
+  console.log("2: before renderResult", { birthA, nameA, nameB, partner });
+});
       document.getElementById("msgArea").innerHTML = "";
       syncUI();
 
