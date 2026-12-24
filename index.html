@@ -618,6 +618,9 @@ document.getElementById("partnerKana").addEventListener("input", e => {
               ${renderNumCard(`自分・${label}`, s.value, `${s.raw} / ${s.formula}`, "card-a")}
               ${renderNumCard(`相手・${label}`, p.value, `${p.raw} / ${p.formula}`, "card-b")}
             </div>`;
+            body.innerHTML = html;
+      console.log("renderResult reached end", { recId: rec?.id, hasFlags: !!flags, hasPromptOut: !!promptOut });
+    }
           }
         }
         // 自分の名前が入力されている場合のみ氏名数秘を表示
