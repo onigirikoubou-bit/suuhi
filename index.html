@@ -202,13 +202,13 @@
       <label for="customQuestion">自由入力欄</label>
       <textarea id="customQuestion" placeholder="具体的な質問や比較したいポイントを入力"></textarea>
       <div class="row-actions" style="margin-top:10px;">
-        <button type="button" class="btn-primary" id="btnCalc" style="max-width:260px;">算出して履歴に保存</button>
+        <button type="button" class="btn-primary" id="btnCalc" style="max-width:260px;">算 出</button>
       </div>
       <div id="msgArea" style="margin-top:6px;"></div>
     </section>
 
     <section id="resultSection" style="display:none;">
-      <h2>④ 算出結果・比較・意味（スマホ5行目安）</h2>
+      <h2>④ 算出結果・比較・意味</h2>
       <div id="resultBody"></div>
       <div id="flagsBox" style="margin-top:10px;"></div>
 
@@ -226,7 +226,7 @@
 </div>
 <div id="aiStatus" class="meta" style="margin-top:6px;"></div>
 <div id="aiReplyOut" class="card" style="margin-top:8px; white-space:pre-wrap; display:none;"></div>
-<pre id="promptOutput"></pre>
+<pre id="promptOutput" style="display:none;"></pre>
     </section>
 
     <section>
@@ -872,12 +872,6 @@ function saveHistoryOnAiComplete(rec, aiReadingText) {
   renderHistoryList();
 }
 
-function updateHistoryRec(id, patch) {
-      const next = loadHistory().map(item =>
-        String(item.id) === String(id) ? { ...item, ...patch } : item
-      );
-      saveHistory(next);
-    }
 
     function historyTitle(rec) {
       if (rec.label) return rec.label;
@@ -922,9 +916,43 @@ function updateHistoryRec(id, patch) {
       }).join("");
     }
 
-    window.restoreRec = id => { const r = loadHistory().find(x => x.id === id); if (r) renderResult(r); };
-    window.togglePin = id => saveHistory(loadHistory().map(x => x.id === id ? { ...x, pinned: !x.pinned } : x));
-    window.deleteRec = id => saveHistory(loadHistory().filter(x => x.id !== id));
+    window.restoreRec = id => {
+  const r = loadHistory().find(x => String(x.id) === String(id));
+  if (!r) return;
+
+  window.__lastRenderedRec = r;
+  renderResult(r);
+
+  const toneEl = document.getElementById("promptTone");
+  if (toneEl) {
+    const savedTone = r.promptTone || "normal";
+    const exists = [...toneEl.options].some(opt => opt.value === savedTone);
+    toneEl.value = exists ? savedTone : "normal";
+  }
+
+  const replyText = (r.aiReply || r.aiReading || "").trim();
+  if (typeof renderAiReply === "function") {
+    renderAiReply(replyText, r.aiAnsweredAt || "");
+  } else {
+    const out = document.getElementById("aiReplyOut");
+    if (out) {
+      out.textContent = replyText;
+      out.style.display = replyText ? "block" : "none";
+    }
+  }
+
+  const statusEl = document.getElementById("aiStatus");
+  if (statusEl) {
+    statusEl.textContent = replyText
+      ? `保存済みAI鑑定を表示中（${r.aiAnsweredAt || "日時不明"}）`
+      : "この履歴にはAI鑑定がまだ保存されていません。";
+  }
+};
+    window.togglePin = id => saveHistory(loadHistory().map(x => String(x.id) === String(id) ? { ...x, pinned: !x.pinned } : x));
+    window.deleteRec = id => {
+      saveHistory(loadHistory().filter(x => String(x.id) !== String(id)));
+      if (typeof renderHistory === "function") renderHistory();
+    };
 
     document.getElementById("btnCalc").addEventListener("click", () => {
       document.getElementById("msgArea").innerHTML = "";
@@ -1003,18 +1031,6 @@ const selectedTone = document.getElementById("promptTone")?.value || "normal";
         promptTone: selectedTone
       };
 
-const HISTORY_STORAGE_KEY = "suuhi_ai_history_v1";
-
-function loadHistory() {
-  try {
-    const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
-    const parsed = JSON.parse(raw || "[]");
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
 function saveHistory(rec) {
   if (!rec) return;
   // AI鑑定完了時のみ保存する方針に合わせる（空なら保存しない）
@@ -1037,9 +1053,6 @@ function saveHistory(rec) {
   }
 }
 
-      renderResult(rec);
-window.__lastRenderedRec = rec;
-      document.getElementById("msgArea").innerHTML = `<span class="ok">算出して履歴に保存しました。</span>`;
     });
 
     document.getElementById("btnCopyPrompt").addEventListener("click", async () => {
@@ -1063,6 +1076,29 @@ window.__lastRenderedRec = rec;
     out.textContent = "";
     out.style.display = "none";
   }
+}
+
+const HISTORY_STORAGE_KEY = "suuhi_ai_history_v1";
+
+function loadHistory() {
+  try {
+    const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+    const parsed = JSON.parse(raw || "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveHistory(list) {
+  localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(Array.isArray(list) ? list : []));
+}
+
+function updateHistoryRec(id, patch) {
+  const next = loadHistory().map(item =>
+    String(item.id) === String(id) ? { ...item, ...patch } : item
+  );
+  saveHistory(next);
 }
 
     document.getElementById("btnAskAI")?.addEventListener("click", async () => {
@@ -1145,7 +1181,10 @@ if (statusEl) statusEl.textContent = "AI鑑定を完了し、履歴に保存し�
     document.getElementById("fileImportJson").addEventListener("change", async e => {
       const file = e.target.files?.[0]; if (!file) return;
       const imported = JSON.parse(await file.text());
-      if (Array.isArray(imported)) saveHistory([...imported, ...loadHistory()]);
+      if (Array.isArray(imported)) {
+  saveHistory([...imported, ...loadHistory()]);
+  if (typeof renderHistory === "function") renderHistory();
+}
     });
 
     function updateNet() {
