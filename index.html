@@ -1003,9 +1003,42 @@ const selectedTone = document.getElementById("promptTone")?.value || "normal";
         promptTone: selectedTone
       };
 
+const HISTORY_STORAGE_KEY = "suuhi_ai_history_v1";
+
+function loadHistory() {
+  try {
+    const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+    const parsed = JSON.parse(raw || "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveHistory(rec) {
+  if (!rec) return;
+  // AI鑑定完了時のみ保存する方針に合わせる（空なら保存しない）
+  const replyText = (rec.aiReply || rec.aiReading || "").trim();
+  if (!replyText) return;
+
+  const entryId = rec.id || `${Date.now()}`;
+  const normalized = {
+    ...rec,
+    id: entryId,
+    aiReply: replyText,
+    savedAt: rec.aiAnsweredAt || new Date().toLocaleString("ja-JP")
+  };
+
+  const next = [normalized, ...loadHistory().filter(item => item.id !== entryId)].slice(0, 30);
+  localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(next));
+
+  if (typeof renderHistoryList === "function") {
+    renderHistoryList();
+  }
+}
+
       renderResult(rec);
 window.__lastRenderedRec = rec;
-      saveHistory([rec, ...loadHistory()]);
       document.getElementById("msgArea").innerHTML = `<span class="ok">算出して履歴に保存しました。</span>`;
     });
 
@@ -1061,17 +1094,28 @@ try {
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-  const data = await res.json();
-  const replyText = (data.reading || data.reply || data.text || "").trim();
-  if (!replyText) throw new Error("空の応答が返りました");
+const data = await res.json();
+const replyText = (data.reading || data.reply || data.text || "").trim();
+if (!replyText) throw new Error("空の応答が返りました");
 
-  const answeredAt = new Date().toLocaleString("ja-JP");
-  const patch = { promptTone: tone, aiReply: replyText, aiAnsweredAt: answeredAt };
-  Object.assign(rec, patch);
+const answeredAt = new Date().toLocaleString("ja-JP");
+const patch = { promptTone: tone, aiReply: replyText, aiAnsweredAt: answeredAt };
+Object.assign(rec, patch);
+
+// 既存の saveHistory(配列) に合わせて保存／上書き
+const currentList = loadHistory();
+const exists = currentList.some(item => String(item.id) === String(rec.id));
+if (exists) {
   updateHistoryRec(rec.id, patch);
+} else {
+  saveHistory([{ ...rec, ...patch }, ...currentList]);
+}
+if (typeof renderHistory === "function") {
+  renderHistory();
+}
 
-  renderAiReply(replyText, answeredAt);
-  if (statusEl) statusEl.textContent = "AI鑑定を完了し、履歴に保存しました。";
+renderAiReply(replyText, answeredAt);
+if (statusEl) statusEl.textContent = "AI鑑定を完了し、履歴に保存しました。";
 } catch (err) {
   if (statusEl) statusEl.textContent = `AI鑑定に失敗しました（${err.message}）。コピーして外部AIでも使えます。`;
 } finally {
