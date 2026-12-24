@@ -30,7 +30,7 @@ app.get("/health", (req, res) => {
 // AI鑑定エンドポイント
 app.post("/api/reading", async (req, res) => {
   try {
-    const apiKey = process.env.GEMINI_API_KEY_2;
+    const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
       return res.status(500).json({ error: "GEMINI_API_KEY is not set" });
     }
