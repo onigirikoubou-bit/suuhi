@@ -213,22 +213,20 @@
       <div id="flagsBox" style="margin-top:10px;"></div>
 
       <h2 style="margin-top:18px;">⑤ AI鑑定用プロンプト</h2>
-      <div class="row-actions">
 <div class="row-actions" style="align-items:center; flex-wrap:wrap;">
-        <label for="promptTone" class="meta" style="margin:0;">接し方</label>
-        <select id="promptTone" style="width:auto; min-width:150px;">
-          <option value="normal" selected>普通</option>
-          <option value="caring">寄り添うように</option>
-          <option value="harsh">辛口</option>
-          <option value="venom">毒舌</option>
-        </select>
-        <button type="button" class="btn-secondary btn-small" id="btnCopyPrompt">プロンプトをコピー</button>
-        <button type="button" class="btn-small" id="btnAskAI">AI鑑定依頼</button>
-      </div>
-      <div id="aiStatus" class="meta" style="margin-top:6px;"></div>
-      <div id="aiReplyOut" class="card" style="margin-top:8px; white-space:pre-wrap; display:none;"></div>
-      </div>
-      <pre id="promptOutput"></pre>
+  <label for="promptTone" class="meta" style="margin:0;">接し方</label>
+  <select id="promptTone" style="width:auto; min-width:150px;">
+    <option value="normal" selected>普通</option>
+    <option value="caring">寄り添うように</option>
+    <option value="harsh">辛口</option>
+    <option value="venom">毒舌</option>
+  </select>
+  <button type="button" class="btn-secondary btn-small" id="btnCopyPrompt">プロンプトをコピー</button>
+  <button type="button" class="btn-small" id="btnAskAI">AI鑑定依頼</button>
+</div>
+<div id="aiStatus" class="meta" style="margin-top:6px;"></div>
+<div id="aiReplyOut" class="card" style="margin-top:8px; white-space:pre-wrap; display:none;"></div>
+<pre id="promptOutput"></pre>
     </section>
 
     <section>
@@ -842,16 +840,37 @@ if (notes.length) {
       promptOut.textContent = lines.join("\n");
     }
 
-    function loadHistory() {
-      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
-      catch { return []; }
+
+const HISTORY_KEY = "suuhi_reading_history_v1";
+
+function loadHistory() {
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    const parsed = JSON.parse(raw || "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+// AI鑑定が成功したときだけ呼ぶ
+function saveHistoryOnAiComplete(rec, aiReadingText) {
+  const trimmed = (aiReadingText || "").trim();
+  if (!trimmed) return; // 空なら保存しない
+
+  const entry = {
+    id: rec.id || `${rec.target || "single"}_${rec.birthA?.lifePath?.value ?? ""}_${rec.nameA?.roman ?? ""}`,
+    savedAt: new Date().toISOString(),
+    rec: {
+      ...rec,
+      aiReading: trimmed
     }
-    function saveHistory(list) {
-      const pinned = list.filter(x => x.pinned);
-      const unpinned = list.filter(x => !x.pinned);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify([...pinned, ...unpinned].slice(0, MAX_HISTORY)));
-      renderHistory();
-    }
+  };
+
+  const next = [entry, ...loadHistory().filter(item => item.id !== entry.id)].slice(0, 20);
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+  renderHistoryList();
+}
 
 function updateHistoryRec(id, patch) {
       const next = loadHistory().map(item =>
@@ -997,16 +1016,21 @@ window.__lastRenderedRec = rec;
 
 
     function renderAiReply(text, answeredAt = "") {
-      const out = document.getElementById("aiReplyOut");
-      if (!out) return;
-      if (!text) {
-        out.style.display = "none";
-        out.textContent = "";
-        return;
-      }
-      out.style.display = "block";
-      out.textContent = answeredAt ? `【回答: ${answeredAt}】\n\n${text}` : text;
+  const out = document.getElementById("aiReplyOut");
+  const statusEl = document.getElementById("aiStatus");
+  if (!out) return;
+
+  if (text && text.trim()) {
+    out.textContent = text;
+    out.style.display = "block";
+    if (statusEl && answeredAt) {
+      statusEl.textContent = `保存済みAI鑑定を表示中（${answeredAt}）`;
     }
+  } else {
+    out.textContent = "";
+    out.style.display = "none";
+  }
+}
 
     document.getElementById("btnAskAI")?.addEventListener("click", async () => {
       const rec = window.__lastRenderedRec;
@@ -1022,36 +1046,37 @@ window.__lastRenderedRec = rec;
       }
 
       const tone = document.getElementById("promptTone")?.value || "normal";
-      btn.disabled = true;
-      if (statusEl) statusEl.textContent = "AI鑑定を依頼中...";
+btn.disabled = true;
+if (statusEl) statusEl.textContent = "AI鑑定を依頼中...";
 
-      try {
-        const res = await fetch(`${API_BASE_URL}/api/reading`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            prompt,
-            tone,
-            meta: { id: rec.id, target: rec.target, pattern: rec.pattern }
-          })
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+try {
+  const res = await fetch(`${API_BASE_URL}/api/reading`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      prompt,
+      tone,
+      meta: { id: rec.id, target: rec.target, pattern: rec.pattern }
+    })
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-        const data = await res.json();
-        const replyText = data.reply || data.text || "";
-        const answeredAt = new Date().toLocaleString("ja-JP");
+  const data = await res.json();
+  const replyText = (data.reading || data.reply || data.text || "").trim();
+  if (!replyText) throw new Error("空の応答が返りました");
 
-        const patch = { promptTone: tone, aiReply: replyText, aiAnsweredAt: answeredAt };
-        Object.assign(rec, patch);
-        updateHistoryRec(rec.id, patch);
+  const answeredAt = new Date().toLocaleString("ja-JP");
+  const patch = { promptTone: tone, aiReply: replyText, aiAnsweredAt: answeredAt };
+  Object.assign(rec, patch);
+  updateHistoryRec(rec.id, patch);
 
-        renderAiReply(replyText, answeredAt);
-        if (statusEl) statusEl.textContent = "AI鑑定を完了し、履歴に保存しました。";
-      } catch (err) {
-        if (statusEl) statusEl.textContent = `AI鑑定に失敗しました（${err.message}）。コピーして外部AIでも使えます。`;
-      } finally {
-        btn.disabled = false;
-      }
+  renderAiReply(replyText, answeredAt);
+  if (statusEl) statusEl.textContent = "AI鑑定を完了し、履歴に保存しました。";
+} catch (err) {
+  if (statusEl) statusEl.textContent = `AI鑑定に失敗しました（${err.message}）。コピーして外部AIでも使えます。`;
+} finally {
+  btn.disabled = false;
+}
     });
 
     document.getElementById("btnExportJson").addEventListener("click", () => {
