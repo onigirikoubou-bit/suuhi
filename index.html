@@ -558,19 +558,34 @@ document.getElementById("partnerKana")?.addEventListener("input", e => {
       document.getElementById("nameBHeader").textContent = isNonPerson ? "旧名・候補名（琥珀系）" : "比較対象（琥珀系）";
 
       const catKey = (isNonPerson && currentPattern === "name_compare") ? "non_person_compare" : currentTarget;
-      const cats = CATEGORIES_MAP[catKey] || [];
+      const allowedCats = new Set(CATEGORIES_MAP[catKey] || []);
+      const allCats = Array.from(new Set([
+        ...(CATEGORIES_MAP.person_single || []),
+        ...(CATEGORIES_MAP.person_compat || []),
+        ...(CATEGORIES_MAP.non_person || []),
+        ...(CATEGORIES_MAP.non_person_compare || []),
+        ...allowedCats
+      ]));
+
       const chips = document.getElementById("categoryChips");
-      selectedCategories = new Set(Array.from(selectedCategories).filter(c => cats.includes(c)));
-      if (selectedCategories.size === 0 && cats.length) selectedCategories.add(cats[0]);
-      chips.innerHTML = cats.map(c =>
-        `<button type="button" class="chip ${selectedCategories.has(c) ? "selected" : ""}" data-cat="${c}">${c}</button>`
-      ).join("");
+      selectedCategories = new Set(Array.from(selectedCategories).filter(c => allowedCats.has(c)));
+
+      chips.innerHTML = allCats.map(c => {
+        const enabled = allowedCats.has(c);
+        const isSelected = enabled && selectedCategories.has(c);
+        return `<button type="button" class="chip ${isSelected ? "selected active" : ""} ${enabled ? "" : "is-disabled"}" data-cat="${c}" ${enabled ? "" : "disabled"} aria-pressed="${isSelected}">${c}</button>`;
+      }).join("");
+
       chips.querySelectorAll(".chip").forEach(chip => {
         chip.addEventListener("click", () => {
+          if (chip.disabled) return;
           const c = chip.dataset.cat;
           if (selectedCategories.has(c)) selectedCategories.delete(c);
           else selectedCategories.add(c);
-          chip.classList.toggle("selected", selectedCategories.has(c));
+          const nowSelected = selectedCategories.has(c);
+          chip.classList.toggle("selected", nowSelected);
+          chip.classList.toggle("active", nowSelected);
+          chip.setAttribute("aria-pressed", String(nowSelected));
         });
       });
     }
