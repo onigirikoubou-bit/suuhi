@@ -312,12 +312,24 @@ function syncCategoryChipsUI(target = "person_single") {
 
 // 履歴復元時（①対象を反映したあとに呼ぶ）
 function applyCategoriesFromHistory(rec) {
-  const target = rec?.target || "person_single";
-  const allowed = new Set(ALLOWED_BY_TARGET[target] || ALL_CATEGORIES);
+  const target = rec?.target || currentTarget || "person_single";
+  const allowed = new Set(
+    (typeof ALLOWED_BY_TARGET !== "undefined" && ALLOWED_BY_TARGET[target]) ||
+    (typeof CATEGORIES_MAP !== "undefined" && CATEGORIES_MAP[target]) ||
+    []
+  );
   const raw = Array.isArray(rec?.categories) ? rec.categories : [];
 
   selectedCategories = new Set(raw.filter(cat => allowed.has(cat)));
-  syncCategoryChipsUI(target);
+
+  document.querySelectorAll("#categoryChips .chip").forEach(chip => {
+    const cat = (chip.dataset.cat || chip.dataset.category || chip.textContent || "").trim();
+    const enabled = !chip.disabled && (allowed.size === 0 || allowed.has(cat));
+    const active = enabled && selectedCategories.has(cat);
+    chip.classList.toggle("selected", active);
+    chip.classList.toggle("active", active);
+    chip.setAttribute("aria-pressed", String(active));
+  });
 }
 
 // 初期状態に戻す（リセットボタン用）
@@ -495,7 +507,6 @@ const API_BASE_URL = "https://suuhi.onrender.com"; // 末尾のスラッシュ�
 
     let currentTarget = "person_single";
     let currentPattern = "birth";
-    let selectedCategories = new Set(["その人の本質"]);
 
     function detectPattern() {
       const infoA = inspectYmd(
@@ -524,6 +535,8 @@ const API_BASE_URL = "https://suuhi.onrender.com"; // 末尾のスラッシュ�
       if (!hasDateA && (hasNameA || hasNameB)) return "name";
       return "birth";
     }
+
+    let selectedCategories = new Set(["その人の本質"]);
 
 // 他の kana 入力リスナーと並べて1回だけ登録
 document.getElementById("partnerKana")?.addEventListener("input", e => {
@@ -575,6 +588,11 @@ document.getElementById("partnerKana")?.addEventListener("input", e => {
         ...(CATEGORIES_MAP.non_person_compare || []),
         ...allowedCats
       ]));
+
+      const baseSet = (typeof selectedCategories !== "undefined" && selectedCategories instanceof Set)
+  ? selectedCategories
+  : new Set();
+selectedCategories = new Set(Array.from(baseSet).filter(c => allowedCats.has(c)));
 
       const chips = document.getElementById("categoryChips");
       selectedCategories = new Set(Array.from(selectedCategories).filter(c => allowedCats.has(c)));
