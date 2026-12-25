@@ -236,6 +236,85 @@
 
   <script src="meanings.js" onerror="void(0)"></script>
   <script>
+
+    const ALL_CATEGORIES = [
+  "性格・本質",
+  "適職・才能",
+  "恋愛・対人",
+  "転機・流れ",
+  "将来性",
+  "相性の強み",
+  "すれ違い要因",
+  "ブランド印象",
+  "集客・認知",
+  "新旧比較・注意点"
+];
+
+const ALLOWED_BY_TARGET = {
+  person_single: ["性格・本質", "適職・才能", "恋愛・対人", "転機・流れ", "将来性"],
+  person_compat: ["相性の強み", "すれ違い要因", "恋愛・対人", "将来性"],
+  non_person: ["ブランド印象", "集客・認知", "将来性", "新旧比較・注意点"]
+};
+
+function renderCategoryChipsOnce() {
+  const box = document.getElementById("categoryChips");
+  if (!box || box.dataset.initialized === "1") return;
+
+  box.innerHTML = ALL_CATEGORIES.map(name =>
+    `<button type="button" class="chip" data-category="${name}" aria-pressed="false">${name}</button>`
+  ).join("");
+
+  box.addEventListener("click", e => {
+    const btn = e.target.closest("button[data-category]");
+    if (!btn || btn.disabled) return;
+    const cat = btn.dataset.category;
+    if (selectedCategories.has(cat)) selectedCategories.delete(cat);
+    else selectedCategories.add(cat);
+    syncCategoryChipsUI(currentTarget);
+  });
+
+  box.dataset.initialized = "1";
+}
+
+function syncCategoryChipsUI(target = "person_single") {
+  renderCategoryChipsOnce();
+  const box = document.getElementById("categoryChips");
+  if (!box) return;
+
+  const allowed = new Set(ALLOWED_BY_TARGET[target] || ALL_CATEGORIES);
+
+  // 対象外になった選択は外す
+  for (const cat of [...selectedCategories]) {
+    if (!allowed.has(cat)) selectedCategories.delete(cat);
+  }
+
+  box.querySelectorAll("button[data-category]").forEach(btn => {
+    const cat = btn.dataset.category;
+    const enabled = allowed.has(cat);
+    const active = enabled && selectedCategories.has(cat);
+
+    btn.disabled = !enabled;
+    btn.classList.toggle("is-disabled", !enabled);
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  });
+}
+
+// 履歴復元時（①対象を反映したあとに呼ぶ）
+function applyCategoriesFromHistory(rec) {
+  const target = rec?.target || "person_single";
+  const allowed = new Set(ALLOWED_BY_TARGET[target] || ALL_CATEGORIES);
+  const raw = Array.isArray(rec?.categories) ? rec.categories : [];
+
+  selectedCategories = new Set(raw.filter(cat => allowed.has(cat)));
+  syncCategoryChipsUI(target);
+}
+
+// 初期状態に戻す（リセットボタン用）
+function resetCategoriesToDefault() {
+  selectedCategories.clear();
+  syncCategoryChipsUI("person_single");
+}
     const STORAGE_KEY = "numerology_pwa_history_v6";
     const MAX_HISTORY = 20;
 
