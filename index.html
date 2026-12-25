@@ -193,7 +193,6 @@
           </div>
         </div>
       </div>
-      </div>
     </section>
 
     <section>
@@ -214,19 +213,6 @@
 
       <h2 style="margin-top:18px;">⑤ AI鑑定用プロンプト</h2>
 <div class="row-actions" style="align-items:center; flex-wrap:wrap;">
-        <label for="promptTone" class="meta" style="margin:0;">接し方</label>
-        <select id="promptTone" style="width:auto; min-width:150px;">
-          <option value="normal" selected>普通</option>
-          <option value="caring">寄り添うように</option>
-          <option value="harsh">辛口</option>
-          <option value="venom">毒舌</option>
-        </select>
-        <button type="button" class="btn-secondary btn-small" id="btnCopyPrompt">プロンプトをコピー</button>
-        <button type="button" class="btn-small" id="btnAskAI">AI鑑定依頼</button>
-      </div>
-      <div id="aiStatus" class="meta" style="margin-top:6px;"></div>
-      <div id="aiReplyOut" class="card" style="margin-top:8px; white-space:pre-wrap; display:none;"></div>
-      <pre id="promptOutput" style="display:none;"></pre>
   <label for="promptTone" class="meta" style="margin:0;">接し方</label>
   <select id="promptTone" style="width:auto; min-width:150px;">
     <option value="normal" selected>普通</option>
@@ -607,221 +593,240 @@ document.getElementById("partnerKana")?.addEventListener("input", e => {
     }
 
     function renderResult(rec) {
-      if (!rec) return;
+  if (!rec) return;
 
-      // 1. 接し方セレクトの復元
-      const toneSelect = document.getElementById("promptTone");
-      if (toneSelect) {
-        const savedTone = rec.promptTone || "normal";
-        const exists = [...toneSelect.options].some(o => o.value === savedTone);
-        toneSelect.value = exists ? savedTone : "normal";
-      }
+  // 1. 接し方セレクトの復元
+  const toneSelect = document.getElementById("promptTone");
+  if (toneSelect) {
+    const savedTone = rec.promptTone || "normal";
+    const exists = [...toneSelect.options].some(o => o.value === savedTone);
+    toneSelect.value = exists ? savedTone : "normal";
+  }
 
-      // 2. ④算出結果の描画（生年月日・名前・相性・意味まとめ）
-      const sec = document.getElementById("resultSection");
-      const body = document.getElementById("resultBody");
-      const flags = document.getElementById("flagsBox");
-      if (sec) sec.style.display = "block";
+  // 2. ④算出結果の描画（生年月日・名前・相性・意味まとめ）
+  const sec = document.getElementById("resultSection");
+  const body = document.getElementById("resultBody");
+  const flags = document.getElementById("flagsBox");
+  if (sec) sec.style.display = "block";
 
-      let html = "";
-      const notes = [];
+  let html = "";
+  const notes = [];
 
-      if (rec.target === "person_compat") {
-        if (rec.birthA && rec.partner?.birth) {
-          html += `<div class="compare-title">生年月日相性（左：自分 / 右：相手）</div>`;
-          for (const [k, label] of [["lifePath","ライフパス（現在）"],["birthday","誕生日数（過去）"],["attitude","アティチュード（未来）"]]) {
-            const s = rec.birthA[k], p = rec.partner.birth[k];
-            if (s && p) {
-              notes.push(`${label}：${s.value} vs ${p.value}（${compatSummary(s.value, p.value)}）`);
-              html += `<div class="compare-row">
-                ${renderNumCard(`自分・${label}`, s.value, `${s.raw} / ${s.formula}`, "card-a")}
-                ${renderNumCard(`相手・${label}`, p.value, `${p.raw} / ${p.formula}`, "card-b")}
-              </div>`;
-            }
-            notes.push(`${label}：${s.value} vs ${p.value}（${compatSummary(s.value, p.value)}）`);
-            html += `<div class="compare-row">
-              ${renderNumCard(`自分・${label}`, s.value, `${s.raw} / ${s.formula}`, "card-a")}
-              ${renderNumCard(`相手・${label}`, p.value, `${p.raw} / ${p.formula}`, "card-b")}
-            </div>`;
-            body.innerHTML = html;
-          }
-        }
-        if (rec.nameA) {
-          html += `<div class="compare-title">自分の氏名数秘（${rec.nameA.kana || rec.nameA.roman || ""}）</div><div class="grid-3">`;
-          for (const k of ["destiny", "soul", "personality"]) {
-            const it = rec.nameA[k];
-            if (it) html += renderNumCard(it.label, it.value, `${it.raw} / ${it.formula}`, "card-a");
-          }
-          html += `</div>`;
-        }
-        if (rec.partner?.name) {
-          html += `<div class="compare-title">相手の氏名数秘（${rec.partner.name.kana || rec.partner.name.roman || ""}）</div><div class="grid-3">`;
-          for (const k of ["destiny", "soul", "personality"]) {
-            const it = rec.partner.name[k];
-            if (it) html += renderNumCard(it.label, it.value, `${it.raw} / ${it.formula}`, "card-b");
-          }
-          html += `</div>`;
-        }
-      } else {
-        if (rec.birthA) {
-          html += `<div class="compare-title">${rec.target === "non_person" ? "設立・創業日系" : "生年月日系"}</div><div class="grid-3">`;
-          for (const k of ["lifePath", "birthday", "attitude"]) {
-            const it = rec.birthA[k];
-            if (it) html += renderNumCard(it.label, it.value, `${it.raw} / ${it.formula}`);
-          }
-          html += `</div>`;
-        }
-        if (rec.nameA && rec.nameB) {
-          html += `<div class="compare-title">新旧比較（左：現在の名前 / 右：旧名・候補名）</div>`;
-          for (const [k, label] of [["destiny","ディスティニー"],["soul","ソウル（母音）"],["personality","パーソナリティ（子音）"]]) {
-            const a = rec.nameA[k], b = rec.nameB[k];
-            if (a && b) {
-              html += `<div class="compare-row">
-                ${renderNumCard(`現在・${label}`, a.value, `${a.raw} / ${a.formula}`, "card-a")}
-                ${renderNumCard(`候補・${label}`, b.value, `${b.raw} / ${b.formula}`, "card-b")}
-              </div>`;
-            }
-          }
-        } else if (rec.nameA) {
-          html += `<div class="compare-title">名前（${rec.nameA.kana || rec.nameA.roman || ""}）</div><div class="grid-3">`;
-          for (const k of ["destiny", "soul", "personality"]) {
-            const it = rec.nameA[k];
-            if (it) html += renderNumCard(it.label, it.value, `${it.raw} / ${it.formula}`, "card-a");
-          }
-          html += `</div>`;
-        }
-        if (rec.maturity) {
-          html += `<div class="compare-title">統合</div><div class="grid-3">`;
-          const matVal = typeof rec.maturity === "object" ? rec.maturity.value : rec.maturity;
-          const matForm = typeof rec.maturity === "object" ? (rec.maturity.formula || "") : "";
-          html += renderNumCard("マチュリティ（統合）", matVal, matForm);
-          html += `</div>`;
+  if (rec.target === "person_compat") {
+    if (rec.birthA && rec.partner?.birth) {
+      html += `<div class="compare-title">生年月日相性（左：自分 / 右：相手）</div>`;
+      for (const [k, label] of [
+        ["lifePath", "ライフパス（現在）"],
+        ["birthday", "誕生日数（過去）"],
+        ["attitude", "アティチュード（未来）"]
+      ]) {
+        const s = rec.birthA[k];
+        const p = rec.partner.birth[k];
+        if (s && p) {
+          notes.push(`${label}：${s.value} vs ${p.value}（${compatSummary(s.value, p.value)}）`);
+          html += `<div class="compare-row">
+            ${renderNumCard(`自分・${label}`, s.value, `${s.raw} / ${s.formula}`, "card-a")}
+            ${renderNumCard(`相手・${label}`, p.value, `${p.raw} / ${p.formula}`, "card-b")}
+          </div>`;
         }
       }
-
-      // 意味の重複排除
-      const meaningGroups = new Map();
-      const registerMeaning = (num, tag) => {
-        if (num === undefined || num === null) return;
-        const key = String(num);
-        if (!meaningGroups.has(key)) meaningGroups.set(key, { num, tags: [] });
-        meaningGroups.get(key).tags.push(tag);
-      };
-
-      const addBirthMeanings = (birth, prefix = "") => {
-        if (!birth) return;
-        for (const [k, label] of [["lifePath","ライフパス"],["birthday","誕生日数"],["attitude","アティチュード"]]) {
-          if (birth[k]) registerMeaning(birth[k].value, `${prefix}${label}`);
-        }
-      };
-      const addNameMeanings = (name, prefix = "") => {
-        if (!name) return;
-        for (const [k, label] of [["destiny","ディスティニー"],["soul","ソウル"],["personality","パーソナリティ"]]) {
-          if (name[k]) registerMeaning(name[k].value, `${prefix}${label}`);
-        }
-      };
-
-      if (rec.target === "person_compat") {
-        if (rec.birthA && rec.partner?.birth) {
-          addBirthMeanings(rec.birthA, "自分・");
-          addBirthMeanings(rec.partner.birth, "相手・");
-        }
-        addNameMeanings(rec.nameA, "自分・");
-        addNameMeanings(rec.partner?.name, "相手・");
-      } else {
-        addBirthMeanings(rec.birthA);
-        if (rec.nameA && rec.nameB) {
-          addNameMeanings(rec.nameA, "現在・");
-          addNameMeanings(rec.nameB, "候補・");
-        } else {
-          addNameMeanings(rec.nameA);
-        }
-        if (rec.maturity) {
-          const matVal = typeof rec.maturity === "object" ? rec.maturity.value : rec.maturity;
-          registerMeaning(matVal, "マチュリティ");
+    }
+    if (rec.nameA) {
+      html += `<div class="compare-title">自分の氏名数秘（${rec.nameA.kana || rec.nameA.roman || ""}）</div><div class="grid-3">`;
+      for (const k of ["destiny", "soul", "personality"]) {
+        const it = rec.nameA[k];
+        if (it) html += renderNumCard(it.label, it.value, `${it.raw} / ${it.formula}`, "card-a");
+      }
+      html += `</div>`;
+    }
+    if (rec.partner?.name) {
+      html += `<div class="compare-title">相手の氏名数秘（${rec.partner.name.kana || rec.partner.name.roman || ""}）</div><div class="grid-3">`;
+      for (const k of ["destiny", "soul", "personality"]) {
+        const it = rec.partner.name[k];
+        if (it) html += renderNumCard(it.label, it.value, `${it.raw} / ${it.formula}`, "card-b");
+      }
+      html += `</div>`;
+    }
+  } else {
+    if (rec.birthA) {
+      html += `<div class="compare-title">${rec.target === "non_person" ? "設立・創業日系" : "生年月日系"}</div><div class="grid-3">`;
+      for (const k of ["lifePath", "birthday", "attitude"]) {
+        const it = rec.birthA[k];
+        if (it) html += renderNumCard(it.label, it.value, `${it.raw} / ${it.formula}`);
+      }
+      html += `</div>`;
+    }
+    if (rec.nameA && rec.nameB) {
+      html += `<div class="compare-title">新旧比較（左：現在の名前 / 右：旧名・候補名）</div>`;
+      for (const [k, label] of [
+        ["destiny", "ディスティニー"],
+        ["soul", "ソウル（母音）"],
+        ["personality", "パーソナリティ（子音）"]
+      ]) {
+        const a = rec.nameA[k];
+        const b = rec.nameB[k];
+        if (a && b) {
+          html += `<div class="compare-row">
+            ${renderNumCard(`現在・${label}`, a.value, `${a.raw} / ${a.formula}`, "card-a")}
+            ${renderNumCard(`候補・${label}`, b.value, `${b.raw} / ${b.formula}`, "card-b")}
+          </div>`;
         }
       }
-
-      if (meaningGroups.size) {
-        html += `<div class="compare-title">数字の意味（重複まとめ）</div><div class="grid-2">`;
-        for (const { num, tags } of meaningGroups.values()) {
-          html += `
-            <div class="card">
-              <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px;">
-                <div class="num">${num}</div>
-                <div class="meta">${tags.join(" / ")}</div>
-              </div>
-              <div class="meaning-lines">${meaningText(num)}</div>
-            </div>
-          `;
-        }
-        html += `</div>`;
+    } else if (rec.nameA) {
+      html += `<div class="compare-title">名前（${rec.nameA.kana || rec.nameA.roman || ""}）</div><div class="grid-3">`;
+      for (const k of ["destiny", "soul", "personality"]) {
+        const it = rec.nameA[k];
+        if (it) html += renderNumCard(it.label, it.value, `${it.raw} / ${it.formula}`, "card-a");
       }
+      html += `</div>`;
+    }
+    if (rec.maturity) {
+      html += `<div class="compare-title">統合</div><div class="grid-3">`;
+      const matVal = typeof rec.maturity === "object" ? rec.maturity.value : rec.maturity;
+      const matForm = typeof rec.maturity === "object" ? (rec.maturity.formula || "") : "";
+      html += renderNumCard("マチュリティ（統合）", matVal, matForm);
+      html += `</div>`;
+    }
+  }
 
-      if (body) body.innerHTML = html;
-      if (flags) flags.innerHTML = notes.length ? `<div class="ok">${notes.join(" / ")}</div>` : "";
+  // 意味の重複排除
+  const meaningGroups = new Map();
+  const registerMeaning = (num, tag) => {
+    if (num === undefined || num === null) return;
+    const key = String(num);
+    if (!meaningGroups.has(key)) meaningGroups.set(key, { num, tags: [] });
+    meaningGroups.get(key).tags.push(tag);
+  };
 
-      // 3. プロンプトの内部保持（画面の #promptOutput は非表示のまま）
-      const promptText = (typeof buildPromptText === "function")
-        ? buildPromptText(rec)
-        : (rec.promptText || rec.prompt || window.__lastPromptText || "");
-      rec.promptText = promptText;
-      window.__lastPromptText = promptText;
+  const addBirthMeanings = (birth, prefix = "") => {
+    if (!birth) return;
+    for (const [k, label] of [
+      ["lifePath", "ライフパス"],
+      ["birthday", "誕生日数"],
+      ["attitude", "アティチュード"]
+    ]) {
+      if (birth[k]) registerMeaning(birth[k].value, `${prefix}${label}`);
+    }
+  };
+  const addNameMeanings = (name, prefix = "") => {
+    if (!name) return;
+    for (const [k, label] of [
+      ["destiny", "ディスティニー"],
+      ["soul", "ソウル"],
+      ["personality", "パーソナリティ"]
+    ]) {
+      if (name[k]) registerMeaning(name[k].value, `${prefix}${label}`);
+    }
+  };
 
-      const promptEl = document.getElementById("promptOutput");
-      if (promptEl) {
-        promptEl.textContent = promptText;
-      }
+  if (rec.target === "person_compat") {
+    if (rec.birthA && rec.partner?.birth) {
+      addBirthMeanings(rec.birthA, "自分・");
+      addBirthMeanings(rec.partner.birth, "相手・");
+    }
+    addNameMeanings(rec.nameA, "自分・");
+    addNameMeanings(rec.partner?.name, "相手・");
+  } else {
+    addBirthMeanings(rec.birthA);
+    if (rec.nameA && rec.nameB) {
+      addNameMeanings(rec.nameA, "現在・");
+      addNameMeanings(rec.nameB, "候補・");
+    } else {
+      addNameMeanings(rec.nameA);
+    }
+    if (rec.maturity) {
+      const matVal = typeof rec.maturity === "object" ? rec.maturity.value : rec.maturity;
+      registerMeaning(matVal, "マチュリティ");
+    }
+  }
 
-      // 4. AI鑑定結果の復元
+  if (meaningGroups.size) {
+    html += `<div class="compare-title">数字の意味（重複まとめ）</div><div class="grid-2">`;
+    for (const { num, tags } of meaningGroups.values()) {
+      html += `
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px;">
+            <div class="num">${num}</div>
+            <div class="meta">${tags.join(" / ")}</div>
+          </div>
+          <div class="meaning-lines">${meaningText(num)}</div>
+        </div>
+      `;
+    }
+    html += `</div>`;
+  }
+
+  if (body) body.innerHTML = html;
+  if (flags) flags.innerHTML = notes.length ? `<div class="ok">${notes.join(" / ")}</div>` : "";
+
+  // 3. プロンプトの内部保持（画面の #promptOutput は非表示のまま）
+  const promptText = (typeof buildPromptText === "function")
+    ? buildPromptText(rec)
+    : (rec.promptText || rec.prompt || window.__lastPromptText || "");
+  rec.promptText = promptText;
+  window.__lastPromptText = promptText;
+
+  const promptEl = document.getElementById("promptOutput");
+  if (promptEl) {
+    promptEl.textContent = promptText;
+  }
+
+  // 4. AI鑑定結果の復元
       if (typeof restoreAiReplyFromRec === "function") {
         restoreAiReplyFromRec(rec);
       }
+    }
 
-const nameALine = rec.nameA
-        ? ` / 名前A: ${rec.nameA.kana || "-"}(${rec.nameA.roman}) DN=${rec.nameA.destiny.value}`
-        : "";
-      const targetNameMap = {
-        person_single: "個人鑑定",
-        person_compat: "相性診断",
-        non_person: "名称鑑定"
-      };
-      const patternNameMap = {
-        birth: "誕生日のみ",
-        both: "誕生日＋名前",
-        name: "名前のみ",
-        name_only: "名前のみ",
-        name_founded: "名前＋設立日",
-        name_compare: "新旧比較"
-      };
+    const TARGET_NAME_MAP = {
+      person_single: "個人鑑定",
+      person_compat: "相性診断",
+      non_person: "名称鑑定"
+    };
 
-const TONE_MAP = {
-        normal: "丁寧かつ客観的で、バランスよく分かりやすく解説してください。",
-        caring: "寄り添うように、不安や疲れを受け止め、肯定を先に伝えたうえで無理のない小さな一歩を提案してください。",
-        harsh: "辛口で、甘やかしや遠回し表現は控え、弱点・盲点・先延ばしの癖を率直かつ現実的に指摘してください。",
-        venom: "毒舌で、皮肉やキレのあるツッコミを交えて容赦なく核心を突いてください（ただし人格攻撃や差別・誹謗中傷は避け、数秘の根拠に基づく指摘に留めてください）。"
-      };
+    const PATTERN_NAME_MAP = {
+      birth: "誕生日のみ",
+      both: "誕生日＋名前",
+      name: "名前のみ",
+      name_only: "名前のみ",
+      name_founded: "名前＋設立日",
+      name_compare: "新旧比較"
+    };
 
-      let toneKey = document.getElementById("promptTone")?.value || "normal";
-      const toneLabelMap = {
-        caring: "寄り添うように",
-        normal: "普通",
-        harsh: "辛口",
-        venom: "毒舌"
-      };
+    const TONE_MAP = {
+      normal: "丁寧かつ客観的で、バランスよく分かりやすく解説してください。",
+      caring: "寄り添うように、不安や疲れを受け止め、肯定を先に伝えたうえで無理のない小さな一歩を提案してください。",
+      harsh: "辛口で、甘やかしや遠回し表現は控え、弱点・盲点・先延ばしの癖を率直かつ現実的に指摘してください。",
+      venom: "毒舌で、皮肉やキレのあるツッコミを交えて容赦なく核心を突いてください（ただし人格攻撃や差別・誹謗中傷は避け、数秘の根拠に基づく指摘に留めてください）。"
+    };
 
-    toneKey = rec.promptTone || getCurrentPromptTone();
+    const TONE_LABEL_MAP = {
+      caring: "寄り添うように",
+      normal: "普通",
+      harsh: "辛口",
+      venom: "毒舌"
+    };
+
+    function buildPromptText(rec) {
+      if (!rec) return "";
+
+      const toneKey =
+        rec.promptTone ||
+        (typeof getCurrentPromptTone === "function" ? getCurrentPromptTone() : null) ||
+        document.getElementById("promptTone")?.value ||
+        "normal";
+
+      const notes = Array.isArray(rec.notes) ? rec.notes : [];
 
       const lines = [
         "あなたは数秘術の鑑定士です。以下の算出データをもとに、分かりやすく実践的な鑑定文を作成してください。",
         "",
         "【鑑定条件】",
-        `- 対象: ${targetNameMap[rec.target] || rec.target}${rec.nonPersonKind ? `（種別: ${rec.nonPersonKind}）` : ""}`,
-        `- パターン: ${patternNameMap[rec.pattern] || rec.pattern}`,
+        `- 対象: ${TARGET_NAME_MAP[rec.target] || rec.target}${rec.nonPersonKind ? `（種別: ${rec.nonPersonKind}）` : ""}`,
+        `- パターン: ${PATTERN_NAME_MAP[rec.pattern] || rec.pattern}`,
         `- メモ: ${rec.label || "なし"}`,
         `- カテゴリー: ${(rec.categories || []).join("、") || "指定なし"}`,
         `- 質問・比較ポイント: ${rec.question || "特になし"}`,
-        `- 接し方: ${toneLabelMap[toneKey] || "普通"}`,
+        `- 接し方: ${TONE_LABEL_MAP[toneKey] || "普通"}`,
         "",
         "【算出データ】"
       ];
@@ -885,13 +890,16 @@ if (notes.length) {
         lines.push("3. 今すぐ試せる小さなアクション（1〜2個）");
       }
       lines.push("4. 質問への回答（あれば）");
-      lines.push(
-        "",
-        "※ 専門用語は噛み砕き、断定しすぎず現実的な助言にしてください。",
-        `※ 接し方: ${TONE_MAP[toneKey] || TONE_MAP.normal}`
-      );
+   lines.push(
+     "",
+     "※ 専門用語は噛み砕き、断定しすぎず現実的な助言にしてください。",
+     `※ 接し方: ${TONE_MAP[toneKey] || TONE_MAP.normal}`
+   );
 
-      promptEl.textContent = lines.join("\n");
+   const text = lines.join("\n");
+   const promptEl = document.getElementById("promptOutput");
+   if (promptEl) promptEl.textContent = text;
+   return text;
     }
 
 
@@ -1147,34 +1155,98 @@ window.restoreRec = id => {
   const r = loadHistory().find(x => String(x.id) === String(id));
   if (!r) return;
   window.__lastRenderedRec = r;
+
+  // ① 鑑定対象タブの復元
+  const targetVal = r.target || "person_single";
+  document.querySelectorAll("#targetTabs button[data-target]").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.target === targetVal);
+  });
+  if (typeof currentTarget !== "undefined") currentTarget = targetVal;
+
+  // ② オプション・種別・ラベル
+  const optFounded = document.getElementById("optFounded");
+  const optCompare = document.getElementById("optCompare");
+  if (optFounded) optFounded.checked = Boolean(r.optFounded ?? r.hasFounded);
+  if (optCompare) optCompare.checked = Boolean(r.optCompare ?? (r.nameA && r.nameB));
+
+  const kindEl = document.getElementById("nonPersonKind");
+  if (kindEl && r.nonPersonKind) kindEl.value = r.nonPersonKind;
+
+  const labelEl = document.getElementById("sessionLabel");
+  if (labelEl) labelEl.value = r.label || r.sessionLabel || "";
+
+  // 生年月日ヘルパー（"YYYY/M/D" / "YYYY-MM-DD" 対応）
+  const setYmd = (raw, yId, mId, dId) => {
+    const yEl = document.getElementById(yId);
+    const mEl = document.getElementById(mId);
+    const dEl = document.getElementById(dId);
+    if (!raw) {
+      if (yEl) yEl.value = "";
+      if (mEl) mEl.value = "";
+      if (dEl) dEl.value = "";
+      return;
+    }
+    const [y = "", m = "", d = ""] = String(raw).split(/[/-]/);
+    if (yEl) yEl.value = y;
+    if (mEl) mEl.value = m;
+    if (dEl) dEl.value = d;
+  };
+  setYmd(r.dateA || r.birthDateA, "yearA", "monthA", "dayA");
+  setYmd(r.partner?.birthDate || r.dateP || r.dateB, "yearP", "monthP", "dayP");
+
+  // 氏名A / B / 相手
+  const setVal = (elId, val) => {
+    const el = document.getElementById(elId);
+    if (el) el.value = val || "";
+  };
+  setVal("nameAKana", r.nameA?.kana || r.nameAKana);
+  setVal("nameARoman", r.nameA?.roman || r.nameARoman);
+  setVal("nameBKana", r.nameB?.kana || r.nameBKana);
+  setVal("nameBRoman", r.nameB?.roman || r.nameBRoman);
+  setVal("partnerKana", r.partner?.name?.kana || r.partnerKana);
+  setVal("partnerRoman", r.partner?.name?.roman || r.partnerRoman);
+
+  // ③ カテゴリーチップ＆自由入力欄
+  const selectedCats = Array.isArray(r.categories)
+    ? r.categories
+    : (Array.isArray(r.selectedCategories) ? r.selectedCategories : []);
+  document.querySelectorAll("#categoryChips .chip, #categoryChips button").forEach(chip => {
+    const key = chip.dataset.category || chip.dataset.value || chip.textContent.trim();
+    const active = selectedCats.includes(key);
+    chip.classList.toggle("active", active);
+    if ("checked" in chip) chip.checked = active;
+  });
+  setVal("customQuestion", r.question || r.customQuestion);
+
+  // ⑤ 接し方
+  const toneEl = document.getElementById("promptTone");
+  if (toneEl && r.promptTone) toneEl.value = r.promptTone;
+
+  // 表示切替・自動判別ラベルの同期
+  if (typeof updateTargetUI === "function") updateTargetUI();
+  else if (typeof syncUI === "function") syncUI();
+  else if (typeof updateAutoPattern === "function") updateAutoPattern();
+
+  // ④⑤ 結果・プロンプト・AI返信の描画
   if (typeof renderResult === "function") {
     renderResult(r);
   }
   const sec = document.getElementById("resultSection");
   if (sec) sec.style.display = "block";
 };
-window.togglePin = id => saveHistory(loadHistory().map(x => x.id === id ? { ...x, pinned: !x.pinned } : x));
-window.deleteRec = id => saveHistory(loadHistory().filter(x => x.id !== id));
 
-  document.getElementById("promptTone")?.addEventListener("change", () => {
-  const rec = window.__lastRenderedRec;
-  if (!rec) return;
-
-  rec.promptTone = getCurrentPromptTone();
-
-  if (rec.id && typeof loadHistory === "function" && typeof saveHistory === "function") {
-    const next = loadHistory().map(x => x.id === rec.id ? { ...x, promptTone: rec.promptTone } : x);
-    saveHistory(next);
+    document.getElementById("btnCopyPrompt")?.addEventListener("click", async () => {
+  const text =
+    (typeof getCurrentPromptText === "function" ? getCurrentPromptText() : "") ||
+    document.getElementById("promptOutput")?.textContent ||
+    "";
+  try {
+    await navigator.clipboard.writeText(text);
+    alert("コピーしました。");
+  } catch {
+    alert("手動でコピーしてください。");
   }
-
-  renderResult(rec);
 });
-
-    document.getElementById("btnCopyPrompt").addEventListener("click", async () => {
-      try { await navigator.clipboard.writeText(document.getElementById("promptOutput").textContent); alert("コピーしました。"); }
-      catch { alert("手動でコピーしてください。"); }
-      const text = getCurrentPromptText();
-    });
 
 
     function renderAiReply(text, answeredAt = "") {
@@ -1257,7 +1329,7 @@ const data = await res.json();
           saveHistory([rec, ...list]);
         }
         updateHistoryRec(rec.id, patch);
-        
+
 // 既存の saveHistory(配列) に合わせて保存／上書き
 const currentList = loadHistory();
 const exists = currentList.some(item => String(item.id) === String(rec.id));
