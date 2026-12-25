@@ -214,7 +214,6 @@
 
       <h2 style="margin-top:18px;">⑤ AI鑑定用プロンプト</h2>
 <div class="row-actions" style="align-items:center; flex-wrap:wrap;">
-<<<<<<< HEAD
         <label for="promptTone" class="meta" style="margin:0;">接し方</label>
         <select id="promptTone" style="width:auto; min-width:150px;">
           <option value="normal" selected>普通</option>
@@ -228,7 +227,6 @@
       <div id="aiStatus" class="meta" style="margin-top:6px;"></div>
       <div id="aiReplyOut" class="card" style="margin-top:8px; white-space:pre-wrap; display:none;"></div>
       <pre id="promptOutput" style="display:none;"></pre>
-=======
   <label for="promptTone" class="meta" style="margin:0;">接し方</label>
   <select id="promptTone" style="width:auto; min-width:150px;">
     <option value="normal" selected>普通</option>
@@ -242,7 +240,6 @@
 <div id="aiStatus" class="meta" style="margin-top:6px;"></div>
 <div id="aiReplyOut" class="card" style="margin-top:8px; white-space:pre-wrap; display:none;"></div>
 <pre id="promptOutput" style="display:none;"></pre>
->>>>>>> 500f72fc7e466ff89103c72f59c11aa177cad4db
     </section>
 
     <section>
@@ -634,7 +631,6 @@ document.getElementById("partnerKana")?.addEventListener("input", e => {
           html += `<div class="compare-title">生年月日相性（左：自分 / 右：相手）</div>`;
           for (const [k, label] of [["lifePath","ライフパス（現在）"],["birthday","誕生日数（過去）"],["attitude","アティチュード（未来）"]]) {
             const s = rec.birthA[k], p = rec.partner.birth[k];
-<<<<<<< HEAD
             if (s && p) {
               notes.push(`${label}：${s.value} vs ${p.value}（${compatSummary(s.value, p.value)}）`);
               html += `<div class="compare-row">
@@ -642,16 +638,12 @@ document.getElementById("partnerKana")?.addEventListener("input", e => {
                 ${renderNumCard(`相手・${label}`, p.value, `${p.raw} / ${p.formula}`, "card-b")}
               </div>`;
             }
-=======
             notes.push(`${label}：${s.value} vs ${p.value}（${compatSummary(s.value, p.value)}）`);
             html += `<div class="compare-row">
               ${renderNumCard(`自分・${label}`, s.value, `${s.raw} / ${s.formula}`, "card-a")}
               ${renderNumCard(`相手・${label}`, p.value, `${p.raw} / ${p.formula}`, "card-b")}
             </div>`;
             body.innerHTML = html;
-      console.log("renderResult reached end", { recId: rec?.id, hasFlags: !!flags, hasPromptOut: !!promptOut });
-    }
->>>>>>> 500f72fc7e466ff89103c72f59c11aa177cad4db
           }
         }
         if (rec.nameA) {
@@ -978,7 +970,6 @@ function saveHistoryOnAiComplete(rec, aiReadingText) {
       }).join("");
     }
 
-<<<<<<< HEAD
     function getCurrentPromptText(rec = window.__lastRenderedRec) {
       const el = document.getElementById("promptOutput");
       return (
@@ -1010,7 +1001,6 @@ function saveHistoryOnAiComplete(rec, aiReadingText) {
       return allowed.includes(val) ? val : "normal";
     }
 
-=======
     window.restoreRec = id => {
   const r = loadHistory().find(x => String(x.id) === String(id));
   if (!r) return;
@@ -1048,7 +1038,6 @@ function saveHistoryOnAiComplete(rec, aiReadingText) {
       saveHistory(loadHistory().filter(x => String(x.id) !== String(id)));
       if (typeof renderHistory === "function") renderHistory();
     };
->>>>>>> 500f72fc7e466ff89103c72f59c11aa177cad4db
 
     document.getElementById("btnCalc").addEventListener("click", () => {
 console.log("btnCalc clicked!", { currentTarget, currentPattern });
@@ -1126,12 +1115,10 @@ console.log("btnCalc clicked!", { currentTarget, currentPattern });
         categories: Array.from(selectedCategories),
         question: document.getElementById("customQuestion").value.trim()
       };
-
-<<<<<<< HEAD
       rec.promptTone = getCurrentPromptTone();
       window.__lastRenderedRec = rec;
       renderResult(rec);
-=======
+
 function saveHistory(rec) {
   if (!rec) return;
   // AI鑑定完了時のみ保存する方針に合わせる（空なら保存しない）
@@ -1154,7 +1141,6 @@ function saveHistory(rec) {
   }
 }
 
->>>>>>> 500f72fc7e466ff89103c72f59c11aa177cad4db
     });
 
 window.restoreRec = id => {
@@ -1259,10 +1245,10 @@ try {
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
 const data = await res.json();
-const replyText = (data.reading || data.reply || data.text || "").trim();
-if (!replyText) throw new Error("空の応答が返りました");
+        const replyText = (data.reading || data.reply || data.text || "").trim();
+        if (!replyText) throw new Error("空の応答が返りました");
 
-<<<<<<< HEAD
+        const answeredAt = new Date().toLocaleString("ja-JP");
         const patch = { promptTone: tone, aiReply: replyText, aiAnsweredAt: answeredAt };
         Object.assign(rec, patch);
 
@@ -1271,12 +1257,7 @@ if (!replyText) throw new Error("空の応答が返りました");
           saveHistory([rec, ...list]);
         }
         updateHistoryRec(rec.id, patch);
-=======
-const answeredAt = new Date().toLocaleString("ja-JP");
-const patch = { promptTone: tone, aiReply: replyText, aiAnsweredAt: answeredAt };
-Object.assign(rec, patch);
->>>>>>> 500f72fc7e466ff89103c72f59c11aa177cad4db
-
+        
 // 既存の saveHistory(配列) に合わせて保存／上書き
 const currentList = loadHistory();
 const exists = currentList.some(item => String(item.id) === String(rec.id));
