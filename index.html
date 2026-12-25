@@ -237,61 +237,62 @@
   <script src="meanings.js" onerror="void(0)"></script>
   <script>
 
-    const ALL_CATEGORIES = [
-  "性格・本質",
-  "適職・才能",
-  "恋愛・対人",
-  "転機・流れ",
+  const ALL_CATEGORIES = [
+  "その人の本質",
   "将来性",
-  "相性の強み",
-  "すれ違い要因",
-  "ブランド印象",
-  "集客・認知",
-  "新旧比較・注意点"
+  "今年の運勢",
+  "挑戦の時期",
+  "下降傾向の時期",
+  "子育て",
+  "他人との関係性"
 ];
 
 const ALLOWED_BY_TARGET = {
-  person_single: ["性格・本質", "適職・才能", "恋愛・対人", "転機・流れ", "将来性"],
-  person_compat: ["相性の強み", "すれ違い要因", "恋愛・対人", "将来性"],
-  non_person: ["ブランド印象", "集客・認知", "将来性", "新旧比較・注意点"]
+  person_single: [
+    "その人の本質",
+    "将来性",
+    "今年の運勢",
+    "挑戦の時期",
+    "下降傾向の時期",
+    "子育て",
+    "他人との関係性"
+  ],
+  person_compat: [
+    "その人の本質",
+    "将来性",
+    "今年の運勢",
+    "他人との関係性"
+  ],
+  non_person: [
+    "その人の本質",
+    "将来性",
+    "今年の運勢",
+    "挑戦の時期",
+    "下降傾向の時期"
+  ]
 };
 
-function renderCategoryChipsOnce() {
-  const box = document.getElementById("categoryChips");
-  if (!box || box.dataset.initialized === "1") return;
-
-  box.innerHTML = ALL_CATEGORIES.map(name =>
-    `<button type="button" class="chip" data-category="${name}" aria-pressed="false">${name}</button>`
-  ).join("");
-
-  box.addEventListener("click", e => {
-    const btn = e.target.closest("button[data-category]");
-    if (!btn || btn.disabled) return;
-    const cat = btn.dataset.category;
-    if (selectedCategories.has(cat)) selectedCategories.delete(cat);
-    else selectedCategories.add(cat);
-    syncCategoryChipsUI(currentTarget);
-  });
-
-  box.dataset.initialized = "1";
-}
-
 function syncCategoryChipsUI(target = "person_single") {
-  renderCategoryChipsOnce();
   const box = document.getElementById("categoryChips");
   if (!box) return;
 
   const allowed = new Set(ALLOWED_BY_TARGET[target] || ALL_CATEGORIES);
 
   // 対象外になった選択は外す
-  for (const cat of [...selectedCategories]) {
-    if (!allowed.has(cat)) selectedCategories.delete(cat);
+  if (typeof selectedCategories !== "undefined" && selectedCategories instanceof Set) {
+    for (const cat of [...selectedCategories]) {
+      if (!allowed.has(cat)) selectedCategories.delete(cat);
+    }
   }
 
-  box.querySelectorAll("button[data-category]").forEach(btn => {
-    const cat = btn.dataset.category;
-    const enabled = allowed.has(cat);
-    const active = enabled && selectedCategories.has(cat);
+  box.querySelectorAll("button").forEach(btn => {
+    const label = (btn.dataset.category || btn.textContent || "").trim();
+    const enabled = allowed.has(label);
+    const active =
+      enabled &&
+      typeof selectedCategories !== "undefined" &&
+      selectedCategories instanceof Set &&
+      selectedCategories.has(label);
 
     btn.disabled = !enabled;
     btn.classList.toggle("is-disabled", !enabled);
@@ -312,9 +313,12 @@ function applyCategoriesFromHistory(rec) {
 
 // 初期状態に戻す（リセットボタン用）
 function resetCategoriesToDefault() {
-  selectedCategories.clear();
+  if (typeof selectedCategories !== "undefined" && selectedCategories instanceof Set) {
+    selectedCategories.clear();
+  }
   syncCategoryChipsUI("person_single");
 }
+
     const STORAGE_KEY = "numerology_pwa_history_v6";
     const MAX_HISTORY = 20;
 
