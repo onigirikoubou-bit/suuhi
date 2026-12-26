@@ -226,6 +226,7 @@
   <select id="promptTone" style="width:auto; min-width:150px;">
     <option value="normal" selected>普通</option>
     <option value="caring">寄り添うように</option>
+    <option value="humor">ユーモアを交えて</option>
     <option value="harsh">辛口</option>
     <option value="venom">毒舌</option>
   </select>
@@ -920,6 +921,7 @@ selectedCategories = new Set(Array.from(baseSet).filter(c => allowedCats.has(c))
     const TONE_MAP = {
       normal: "丁寧かつ客観的で、バランスよく分かりやすく解説してください。",
       caring: "寄り添うように、不安や疲れを受け止め、肯定を先に伝えたうえで無理のない小さな一歩を提案してください。",
+      humor: "軽妙なユーモアやウィットを交え、クスッと笑える余裕を残しながら核心を伝えてください。相手を傷つける表現は避けてください。",
       harsh: "辛口で、甘やかしや遠回し表現は控え、弱点・盲点・先延ばしの癖を率直かつ現実的に指摘してください。",
       venom: "毒舌で、皮肉やキレのあるツッコミを交えて容赦なく核心を突いてください（ただし人格攻撃や差別・誹謗中傷は避け、数秘の根拠に基づく指摘に留めてください）。"
     };
