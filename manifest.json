@@ -1,6 +1,6 @@
 {
-  "name": "数秘・鑑定アプリ",
-  "short_name": "鑑定アプリ",
+  "name": "数秘術",
+  "short_name": "数秘術",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#0f172a",
