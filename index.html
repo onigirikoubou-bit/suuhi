@@ -1134,38 +1134,6 @@ function saveHistoryOnAiComplete(rec, aiReadingText) {
       return allowed.includes(val) ? val : "normal";
     }
 
-    window.restoreRec = id => {
-  const r = loadHistory().find(x => String(x.id) === String(id));
-  if (!r) return;
-
-  window.__lastRenderedRec = r;
-  renderResult(r);
-
-  const toneEl = document.getElementById("promptTone");
-  if (toneEl) {
-    const savedTone = r.promptTone || "normal";
-    const exists = [...toneEl.options].some(opt => opt.value === savedTone);
-    toneEl.value = exists ? savedTone : "normal";
-  }
-
-  const replyText = (r.aiReply || r.aiReading || "").trim();
-  if (typeof renderAiReply === "function") {
-    renderAiReply(replyText, r.aiAnsweredAt || "");
-  } else {
-    const out = document.getElementById("aiReplyOut");
-    if (out) {
-      out.textContent = replyText;
-      out.style.display = replyText ? "block" : "none";
-    }
-  }
-
-  const statusEl = document.getElementById("aiStatus");
-  if (statusEl) {
-    statusEl.textContent = replyText
-      ? `保存済みAI鑑定を表示中（${r.aiAnsweredAt || "日時不明"}）`
-      : "この履歴にはAI鑑定がまだ保存されていません。";
-  }
-};
     window.togglePin = id => saveHistory(loadHistory().map(x => String(x.id) === String(id) ? { ...x, pinned: !x.pinned } : x));
     window.deleteRec = id => {
       saveHistory(loadHistory().filter(x => String(x.id) !== String(id)));
@@ -1331,21 +1299,16 @@ window.restoreRec = id => {
   setVal("partnerKana", r.partner?.name?.kana || r.partnerKana);
   setVal("partnerRoman", r.partner?.name?.roman || r.partnerRoman);
 
-  // ③ カテゴリーチップ＆自由入力欄
-  const selectedCats = Array.isArray(r.categories)
-    ? r.categories
-    : (Array.isArray(r.selectedCategories) ? r.selectedCategories : []);
-  document.querySelectorAll("#categoryChips .chip, #categoryChips button").forEach(chip => {
-    const key = chip.dataset.category || chip.dataset.value || chip.textContent.trim();
-    const active = selectedCats.includes(key);
-    chip.classList.toggle("active", active);
-    if ("checked" in chip) chip.checked = active;
-  });
+  // ③ 自由入力欄
   setVal("customQuestion", r.question || r.customQuestion);
 
-  // ⑤ 接し方
+  // ⑤ 接し方（存在チェック付き）
   const toneEl = document.getElementById("promptTone");
-  if (toneEl && r.promptTone) toneEl.value = r.promptTone;
+  if (toneEl) {
+    const savedTone = r.promptTone || "normal";
+    const exists = [...toneEl.options].some(opt => opt.value === savedTone);
+    toneEl.value = exists ? savedTone : "normal";
+  }
 
   // 表示切替・自動判別ラベルの同期
   if (typeof updateTargetUI === "function") updateTargetUI();
@@ -1356,11 +1319,52 @@ window.restoreRec = id => {
   if (typeof renderResult === "function") {
     renderResult(r);
   }
+
+  const replyText = (r.aiReply || r.aiReading || "").trim();
+  if (typeof renderAiReply === "function") {
+    renderAiReply(replyText, r.aiAnsweredAt || "");
+  } else {
+    const out = document.getElementById("aiReplyOut");
+    if (out) {
+      out.textContent = replyText;
+      out.style.display = replyText ? "block" : "none";
+    }
+  }
+
+  const statusEl = document.getElementById("aiStatus");
+  if (statusEl) {
+    statusEl.textContent = replyText
+      ? `保存済みAI鑑定を表示中（${r.aiAnsweredAt || "日時不明"}）`
+      : "この履歴にはAI鑑定がまだ保存されていません。";
+  }
+
   const sec = document.getElementById("resultSection");
   if (sec) sec.style.display = "block";
+
+  // ⑥ カテゴリーの選択状態・ハイライトを最後に確定（syncUIの上書き対策）
+  const cats = Array.isArray(r.categories)
+    ? r.categories
+    : (Array.isArray(r.selectedCategories) ? r.selectedCategories : []);
+  if (cats.length) {
+    try { selectedCategories = new Set(cats); } catch (_) {}
+    if (typeof applyCategoriesFromHistory === "function") {
+      applyCategoriesFromHistory(r);
+    }
+    setTimeout(() => {
+      try { selectedCategories = new Set(cats); } catch (_) {}
+      document.querySelectorAll("#categoryChips .chip, #categoryChips button").forEach(chip => {
+        const key = (chip.dataset.cat || chip.dataset.category || chip.dataset.value || chip.textContent || "").trim();
+        const active = cats.includes(key);
+        chip.classList.toggle("selected", active);
+        chip.classList.toggle("active", active);
+        chip.setAttribute("aria-pressed", String(active));
+        if ("checked" in chip) chip.checked = active;
+      });
+    }, 0);
+  }
 };
 
-    document.getElementById("btnCopyPrompt")?.addEventListener("click", async () => {
+document.getElementById("btnCopyPrompt")?.addEventListener("click", async () => {
   const text =
     (typeof getCurrentPromptText === "function" ? getCurrentPromptText() : "") ||
     document.getElementById("promptOutput")?.textContent ||
